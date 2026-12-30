@@ -101,6 +101,17 @@ pnpm local --reset  # 가져온 노트도 지워 같은 작업을 다시 가져�
 
 처음에는 Obsidian에서 "Open folder as vault"로 `test-vault`를 열고, 플러그인을 신뢰한 뒤 설정에 API 토큰을 넣습니다. 이후 다시 빌드할 때마다 "Reload app without saving" 명령을 실행하세요. `test-vault`는 git에서 제외됩니다.
 
+링크는 source로 들어와 sink로 나갑니다.
+
+```
+src/
+  sources/   # 입력: todoist
+  sinks/     # 출력: obsidian, calibre, notability
+  *.ts       # 그 사이의 처리: 링크, 메타데이터, 노트, 논문 대기열
+```
+
+입력을 추가하려면 `Source`를, PDF를 받을 앱을 추가하려면 `PaperSink`를 구현하고 `main.ts`와 `settings.ts`에서 연결합니다. 나중에 Obsidian 밖에서도 실행할 수 있도록 `obsidian`은 이 두 파일과 `sinks/obsidian.ts`에서만 import합니다.
+
 </details>
 
 ## 라이선스

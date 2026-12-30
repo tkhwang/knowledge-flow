@@ -101,6 +101,17 @@ pnpm local --reset  # also delete the imported notes, so the same tasks are impo
 
 The first time, choose "Open folder as vault" in Obsidian, select `test-vault`, trust the plugin and set the API token in its settings. After each later build, run the command "Reload app without saving". `test-vault` is ignored by git.
 
+Links come in through a source and go out through sinks:
+
+```
+src/
+  sources/   # input: todoist
+  sinks/     # output: obsidian, calibre, notability
+  *.ts       # what lies between: links, metadata, notes, the paper queue
+```
+
+To add an input, implement `Source`; to add an app that takes PDFs, implement `PaperSink`. Then connect it in `main.ts` and `settings.ts`. Only those two files and `sinks/obsidian.ts` may import `obsidian`, so that the rest can run outside it later.
+
 </details>
 
 ## Licence

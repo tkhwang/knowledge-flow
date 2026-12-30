@@ -1,10 +1,6 @@
-import { execFile } from "node:child_process";
 import { access, constants, mkdir, open, readdir, readFile, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, parse } from "node:path";
-
-const CALIBRE_TIMEOUT_MS = 120_000;
-const OPEN_TIMEOUT_MS = 30_000;
 
 export function expandHome(path: string): string {
   return path.replace(/^~(?=$|[\\/])/, () => homedir());
@@ -108,32 +104,4 @@ export async function saveFile(folder: string, fileName: string, body: ArrayBuff
       if ((await fileExists(path)) && (await readFile(path)).equals(bytes)) return path;
     }
   }
-}
-
-export function runCalibre(command: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    execFile(expandHome(command), args, { timeout: CALIBRE_TIMEOUT_MS }, (error, stdout, stderr) => {
-      if (!error) return resolve();
-      if (error.code === "ENOENT") return reject(new Error(`calibredb was not found: ${command}`));
-      const output = `${stderr}\n${stdout}`.trim();
-      if (/another calibre program/i.test(output)) {
-        return reject(new Error("Calibre is open; papers are added once it is closed."));
-      }
-      reject(new Error(`calibredb failed: ${output.split("\n").at(-1) || error.message}`));
-    });
-  });
-}
-
-/**
- * Opens a PDF in Notability, which has no command line tool. Succeeds once the app has been handed the file;
- * what happens in the app after that is not known.
- */
-export function openInNotability(pdfPath: string, command = "/usr/bin/open"): Promise<void> {
-  return new Promise((resolve, reject) => {
-    execFile(command, ["-b", "com.gingerlabs.Notability", pdfPath], { timeout: OPEN_TIMEOUT_MS }, (error, _, stderr) => {
-      if (!error) return resolve();
-      if (error.code === "ENOENT") return reject(new Error("Opening papers in Notability works on macOS only."));
-      reject(new Error(`Notability could not be opened: ${stderr.trim().split("\n").at(-1) || error.message}`));
-    });
-  });
 }

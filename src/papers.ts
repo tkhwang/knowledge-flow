@@ -2,20 +2,17 @@ import { decodeText, type HttpGet } from "./http";
 import { arxivId, parseUrl, urlKey, type Kind } from "./links";
 import { getOk, LookupError } from "./metadata";
 import { toFileName } from "./note";
+import type { Paper, PaperSink } from "./sinks/sink";
 
 /** After this many failed downloads the paper is given up. */
 const MAX_DOWNLOADS = 3;
 
-/** A paper whose PDF still has to be saved or added to Calibre or Notability. Kept across restarts. */
-export interface PaperJob {
-  url: string;
-  title: string;
-  author: string;
+/** A paper whose PDF still has to be saved or handed to an app. Kept across restarts. */
+export interface PaperJob extends Paper {
   /** Set once the PDF is saved, so that a retry for an app does not download it again. */
   pdfPath?: string;
-  /** Set once an app has the paper, so that waiting for the other one does not add it twice. */
-  inCalibre?: boolean;
-  inNotability?: boolean;
+  /** IDs of the sinks that have the paper, so that waiting for another one does not add it twice. */
+  delivered?: string[];
   failedDownloads?: number;
 }
 
@@ -26,10 +23,8 @@ export interface PaperDependencies {
   /** Saves a PDF without overwriting another file and returns its path. */
   savePdf(folder: string, fileName: string, body: ArrayBuffer): Promise<string>;
   pdfExists(path: string): Promise<boolean>;
-  /** Null when Calibre is turned off. */
-  addToCalibre: ((job: PaperJob, pdfPath: string) => Promise<void>) | null;
-  /** Null when Notability is turned off. Every call opens the PDF there again. */
-  openInNotability: ((pdfPath: string) => Promise<void>) | null;
+  /** The apps that are turned on. */
+  sinks: PaperSink[];
   /** Records the progress of a job. */
   update(job: PaperJob): Promise<void>;
   /** Forgets a job that is done or given up. */
@@ -38,8 +33,8 @@ export interface PaperDependencies {
 
 export interface PaperResult {
   saved: number;
-  addedToCalibre: number;
-  openedInNotability: number;
+  /** How many papers each sink got, by what it calls a delivery. */
+  delivered: Record<string, number>;
   /** Left for a later run. */
   waiting: number;
   /** Given up: there is no free PDF, or it could not be downloaded. */
@@ -52,26 +47,33 @@ export function isPaper(kind: Kind, rawUrl: string): boolean {
   return kind === "paper" || /\.pdf$/i.test(parseUrl(rawUrl)?.pathname ?? "");
 }
 
+/** Reads a queued paper as saved, including by versions that kept one field per app. */
+export function restorePaper(saved: PaperJob & { inCalibre?: boolean; inNotability?: boolean }): PaperJob {
+  const { inCalibre, inNotability, ...job } = saved;
+  if (inCalibre === undefined && inNotability === undefined) return job;
+  const delivered = [...(job.delivered ?? []), ...(inCalibre ? ["calibre"] : []), ...(inNotability ? ["notability"] : [])];
+  return { ...job, delivered };
+}
+
 /**
- * Queues a paper unless it already is, and tells whether the queue changed. With `reopen`, for a paper the user
- * asks for, one that is still waiting for Calibre is opened in Notability again.
+ * Queues a paper unless it already is, and tells whether the queue changed. A paper that is still waiting for
+ * another sink is delivered once more to the sinks in `again`.
  */
-export function enqueuePaper(jobs: PaperJob[], job: PaperJob, reopen = false): boolean {
+export function enqueuePaper(jobs: PaperJob[], job: PaperJob, again: string[] = []): boolean {
   const queued = jobs.find(({ url }) => urlKey(url) === urlKey(job.url));
   if (!queued) {
     jobs.push(job);
     return true;
   }
-  if (!reopen || !queued.inNotability) return false;
-  queued.inNotability = false;
+  if (!queued.delivered?.some((id) => again.includes(id))) return false;
+  queued.delivered = queued.delivered.filter((id) => !again.includes(id));
   return true;
 }
 
 export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): Promise<PaperResult> {
   const result: PaperResult = {
     saved: 0,
-    addedToCalibre: 0,
-    openedInNotability: 0,
+    delivered: {},
     waiting: 0,
     unavailable: 0,
     errors: [],
@@ -120,29 +122,21 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
       result.saved++;
       await deps.update(job);
     }
-    // One app being unavailable does not hold up the other.
-    if (deps.addToCalibre && !job.inCalibre) {
+    // One app being unavailable does not hold up the others.
+    for (const sink of deps.sinks) {
+      if (job.delivered?.includes(sink.id)) continue;
       try {
-        await deps.addToCalibre(job, path);
-        job.inCalibre = true;
-        result.addedToCalibre++;
+        await sink.deliver(job, path);
       } catch (error) {
         report(error);
+        continue;
       }
-      if (job.inCalibre) await deps.update(job);
-    }
-    if (deps.openInNotability && !job.inNotability) {
-      try {
-        await deps.openInNotability(path);
-        job.inNotability = true;
-        result.openedInNotability++;
-      } catch (error) {
-        report(error);
-      }
-      if (job.inNotability) await deps.update(job);
+      job.delivered = [...(job.delivered ?? []), sink.id];
+      result.delivered[sink.done] = (result.delivered[sink.done] ?? 0) + 1;
+      await deps.update(job);
     }
     // Read from the job, as the user may have asked for it to be opened again while its progress was being saved.
-    const isWaiting = (deps.addToCalibre && !job.inCalibre) || (deps.openInNotability && !job.inNotability);
+    const isWaiting = deps.sinks.some(({ id }) => !job.delivered?.includes(id));
     if (isWaiting) result.waiting++;
     else await deps.remove(job);
   }
@@ -196,25 +190,4 @@ function resolveHttp(link: string, base: string): string | null {
 function isPdf(body: ArrayBuffer): boolean {
   // Some files have a few stray bytes before the header.
   return new TextDecoder("latin1").decode(body.slice(0, 1024)).includes("%PDF-");
-}
-
-/** Arguments for `calibredb add`. Adding the same paper again leaves the existing book as it is. */
-export function calibreArguments(job: PaperJob, pdfPath: string): string[] {
-  const authors = job.author
-    .split(";")
-    .map((name) => name.trim())
-    .filter((name) => name && name !== "et al.")
-    .join(" & ");
-  const url = parseUrl(job.url);
-  const arxiv = url && arxivId(url);
-  // "--name=value" keeps a title that starts with a dash from being read as an option.
-  return [
-    "add",
-    "--automerge=ignore",
-    `--title=${job.title}`,
-    ...(authors ? [`--authors=${authors}`] : []),
-    ...(arxiv ? [`--identifier=arxiv:${arxiv}`] : []),
-    "--tags=paper",
-    pdfPath,
-  ];
 }
