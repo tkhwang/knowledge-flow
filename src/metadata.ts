@@ -13,7 +13,7 @@ export interface Metadata {
   temporaryFailure: boolean;
 }
 
-class LookupError extends Error {
+export class LookupError extends Error {
   constructor(
     message: string,
     readonly temporary: boolean,
@@ -58,7 +58,7 @@ export async function fetchMetadata(get: HttpGet, rawUrl: string): Promise<Metad
   }
 }
 
-async function getOk(get: HttpGet, url: string): Promise<HttpResponse> {
+export async function getOk(get: HttpGet, url: string): Promise<HttpResponse> {
   let response: HttpResponse;
   try {
     response = await get(url);

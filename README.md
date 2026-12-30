@@ -25,6 +25,18 @@ The plugin runs inside Obsidian: once when it opens, then every 5 minutes, or wi
 **Todoist Inbox: Import now**. Nothing runs while Obsidian is closed. It is desktop only; enable it on
 one computer to avoid duplicates in a synced vault.
 
+## Papers
+
+Set a **PDF folder**, for example one in Dropbox, and the PDF of each new paper is saved there as well.
+This covers arXiv, links that end in `.pdf`, and pages that name their PDF in a `citation_pdf_url` tag. Papers
+without a freely available PDF still get their note.
+
+With **Add to Calibre** on, each saved PDF is also added to your Calibre library with its title, authors and
+the tag `paper`. Calibre does not allow this while it is open, so papers wait until it is closed.
+
+Only papers imported after you set the folder are saved. For an earlier one, open its note and run
+**Todoist Inbox: Save the paper of the current note**.
+
 ## Install
 
 Requires Obsidian 1.11.4 or later.
@@ -46,6 +58,9 @@ the plugin settings.
 | Template | none; a built-in one is used |
 | Import automatically | on |
 | Interval in minutes | 5 |
+| PDF folder | none; PDFs are not saved |
+| Add to Calibre | off |
+| Path to calibredb | `/Applications/calibre.app/Contents/MacOS/calibredb` |
 
 Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{date:YYYY-MM-DD}}`. The
 `author`, `url`, `kind` and `todoist_id` properties are filled in, or added if the template lacks them.
@@ -53,7 +68,7 @@ Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{dat
 ## Network use
 
 The plugin contacts the Todoist API, and each captured link to read its title (through the arXiv API
-or YouTube oEmbed for those sites). The token is sent only to Todoist.
+or YouTube oEmbed for those sites). With a PDF folder set, it also downloads the PDF of each paper. The token is sent only to Todoist.
 
 ## Development
 

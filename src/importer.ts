@@ -2,6 +2,7 @@ import type { HttpGet } from "./http";
 import { extractLinks, urlKey } from "./links";
 import { fetchMetadata, type Metadata } from "./metadata";
 import { renderNote, toFileName } from "./note";
+import { isPaper, type PaperJob } from "./papers";
 import { fetchInboxTasks, type TodoistTask } from "./todoist";
 
 /** After this many failed lookups the note is created without the page's title and author. */
@@ -24,6 +25,8 @@ export interface ImportDependencies {
   readTemplate(): Promise<string>;
   /** Creates a new note and never overwrites one. */
   createNote(fileName: string, content: string): Promise<void>;
+  /** Called for each new note about a paper. */
+  queuePaper(job: PaperJob): Promise<void>;
   formatDate(format: string): string;
 }
 
@@ -90,6 +93,7 @@ async function createFromTask(
     formatDate: (format) => deps.formatDate(format),
   });
   await deps.createNote(toFileName(title), content);
+  if (isPaper(metadata.kind, url)) await deps.queuePaper({ url, title, author: metadata.author });
 }
 
 /** Keeps what was typed into the task, minus what the note already shows. */

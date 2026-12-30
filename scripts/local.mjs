@@ -40,7 +40,7 @@ function prepareTestVault() {
     const dataPath = join(pluginDir, "data.json");
     if (existsSync(dataPath)) {
       const data = JSON.parse(readFileSync(dataPath, "utf8"));
-      writeFileSync(dataPath, JSON.stringify({ ...data, processedTaskIds: [], failedLookups: {} }, null, 2));
+      writeFileSync(dataPath, JSON.stringify({ ...data, processedTaskIds: [], failedLookups: {}, papers: [] }, null, 2));
     }
   }
   mkdirSync(join(vault, "Templates"), { recursive: true });

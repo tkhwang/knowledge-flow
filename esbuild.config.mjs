@@ -5,7 +5,7 @@ const production = process.argv[2] === "production";
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
-  external: ["obsidian", "electron"],
+  external: ["obsidian", "electron", "node:*"],
   format: "cjs",
   target: "es2021",
   sourcemap: production ? false : "inline",

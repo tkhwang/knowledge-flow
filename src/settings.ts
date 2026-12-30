@@ -8,6 +8,10 @@ export interface TodoistInboxSettings {
   templatePath: string;
   autoImport: boolean;
   intervalMinutes: number;
+  /** A folder outside the vault, e.g. in Dropbox. Empty turns saving PDFs off. */
+  pdfFolder: string;
+  addToCalibre: boolean;
+  calibredbPath: string;
 }
 
 export const DEFAULT_SETTINGS: TodoistInboxSettings = {
@@ -16,6 +20,9 @@ export const DEFAULT_SETTINGS: TodoistInboxSettings = {
   templatePath: "",
   autoImport: true,
   intervalMinutes: 5,
+  pdfFolder: "",
+  addToCalibre: false,
+  calibredbPath: "/Applications/calibre.app/Contents/MacOS/calibredb",
 };
 
 export class TodoistInboxSettingTab extends PluginSettingTab {
@@ -86,5 +93,40 @@ export class TodoistInboxSettingTab extends PluginSettingTab {
         await plugin.saveState();
       });
     });
+
+    new Setting(containerEl).setName("Papers").setHeading();
+
+    new Setting(containerEl)
+      .setName("PDF folder")
+      .setDesc("PDFs of new papers are saved here, e.g. in a Dropbox folder. Use a full path or ~. Leave empty to turn this off.")
+      .addText((text) =>
+        text.setPlaceholder("~/Dropbox/Papers").setValue(settings.pdfFolder).onChange(async (value) => {
+          settings.pdfFolder = value.trim();
+          await plugin.saveState();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("Add to Calibre")
+      .setDesc("Also adds each saved PDF to your Calibre library. While Calibre is open, papers wait until it is closed.")
+      .addToggle((toggle) =>
+        toggle.setValue(settings.addToCalibre).onChange(async (value) => {
+          settings.addToCalibre = value;
+          await plugin.saveState();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("Path to calibredb")
+      .setDesc("The command line tool that comes with Calibre.")
+      .addText((text) =>
+        text
+          .setPlaceholder(DEFAULT_SETTINGS.calibredbPath)
+          .setValue(settings.calibredbPath)
+          .onChange(async (value) => {
+            settings.calibredbPath = value.trim() || DEFAULT_SETTINGS.calibredbPath;
+            await plugin.saveState();
+          }),
+      );
   }
 }
