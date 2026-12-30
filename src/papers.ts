@@ -121,14 +121,12 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
       await deps.update(job);
     }
     // One app being unavailable does not hold up the other.
-    let isWaiting = false;
     if (deps.addToCalibre && !job.inCalibre) {
       try {
         await deps.addToCalibre(job, path);
         job.inCalibre = true;
         result.addedToCalibre++;
       } catch (error) {
-        isWaiting = true;
         report(error);
       }
       if (job.inCalibre) await deps.update(job);
@@ -139,11 +137,12 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
         job.inNotability = true;
         result.openedInNotability++;
       } catch (error) {
-        isWaiting = true;
         report(error);
       }
       if (job.inNotability) await deps.update(job);
     }
+    // Read from the job, as the user may have asked for it to be opened again while its progress was being saved.
+    const isWaiting = (deps.addToCalibre && !job.inCalibre) || (deps.openInNotability && !job.inNotability);
     if (isWaiting) result.waiting++;
     else await deps.remove(job);
   }

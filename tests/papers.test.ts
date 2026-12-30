@@ -101,6 +101,21 @@ it("opens a paper waiting for Calibre in Notability again only when the user ask
   expect(jobs).toHaveLength(1);
 });
 
+it("keeps a paper that is asked for again while its progress is being saved", async () => {
+  const { deps, inNotability, removed } = setup();
+  const jobs = [job()];
+  let asked = false;
+  deps.update = async ({ inNotability: opened }) => {
+    if (opened && !asked) asked = enqueuePaper(jobs, job(), true);
+  };
+  expect(await exportPapers(jobs, deps)).toMatchObject({ openedInNotability: 1, waiting: 1 });
+  expect(asked).toBe(true);
+  expect(removed).toEqual([]);
+  expect(await exportPapers(jobs, deps)).toMatchObject({ openedInNotability: 1, addedToCalibre: 0, waiting: 0 });
+  expect(inNotability).toHaveLength(2);
+  expect(removed).toHaveLength(1);
+});
+
 it("downloads again when the saved PDF is gone", async () => {
   const { deps, saved } = setup({ pdfExists: async () => false });
   await exportPapers([{ ...job(), pdfPath: "/papers/old.pdf" }], deps);
