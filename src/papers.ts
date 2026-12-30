@@ -6,13 +6,16 @@ import { toFileName } from "./note";
 /** After this many failed downloads the paper is given up. */
 const MAX_DOWNLOADS = 3;
 
-/** A paper whose PDF still has to be saved or added to Calibre. Kept across restarts. */
+/** A paper whose PDF still has to be saved or added to Calibre or Notability. Kept across restarts. */
 export interface PaperJob {
   url: string;
   title: string;
   author: string;
-  /** Set once the PDF is saved, so that a retry for Calibre does not download it again. */
+  /** Set once the PDF is saved, so that a retry for an app does not download it again. */
   pdfPath?: string;
+  /** Set once an app has the paper, so that waiting for the other one does not add it twice. */
+  inCalibre?: boolean;
+  inNotability?: boolean;
   failedDownloads?: number;
 }
 
@@ -25,6 +28,8 @@ export interface PaperDependencies {
   pdfExists(path: string): Promise<boolean>;
   /** Null when Calibre is turned off. */
   addToCalibre: ((job: PaperJob, pdfPath: string) => Promise<void>) | null;
+  /** Null when Notability is turned off. Every call opens the PDF there again. */
+  openInNotability: ((pdfPath: string) => Promise<void>) | null;
   /** Records the progress of a job. */
   update(job: PaperJob): Promise<void>;
   /** Forgets a job that is done or given up. */
@@ -34,11 +39,12 @@ export interface PaperDependencies {
 export interface PaperResult {
   saved: number;
   addedToCalibre: number;
+  openedInNotability: number;
   /** Left for a later run. */
   waiting: number;
   /** Given up: there is no free PDF, or it could not be downloaded. */
   unavailable: number;
-  /** Why jobs are waiting on this computer, e.g. a missing folder or Calibre being open. */
+  /** What went wrong on this computer, e.g. a missing folder or Calibre being open. */
   errors: string[];
 }
 
@@ -47,11 +53,21 @@ export function isPaper(kind: Kind, rawUrl: string): boolean {
 }
 
 export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): Promise<PaperResult> {
-  const result: PaperResult = { saved: 0, addedToCalibre: 0, waiting: 0, unavailable: 0, errors: [] };
-  const wait = (error: unknown): void => {
-    result.waiting++;
+  const result: PaperResult = {
+    saved: 0,
+    addedToCalibre: 0,
+    openedInNotability: 0,
+    waiting: 0,
+    unavailable: 0,
+    errors: [],
+  };
+  const report = (error: unknown): void => {
     const message = error instanceof Error ? error.message : String(error);
     if (!result.errors.includes(message)) result.errors.push(message);
+  };
+  const wait = (error: unknown): void => {
+    result.waiting++;
+    report(error);
   };
 
   for (const job of jobs) {
@@ -89,16 +105,32 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
       result.saved++;
       await deps.update(job);
     }
-    if (deps.addToCalibre) {
+    // One app being unavailable does not hold up the other.
+    let isWaiting = false;
+    if (deps.addToCalibre && !job.inCalibre) {
       try {
         await deps.addToCalibre(job, path);
+        job.inCalibre = true;
         result.addedToCalibre++;
       } catch (error) {
-        wait(error);
-        continue;
+        isWaiting = true;
+        report(error);
       }
+      if (job.inCalibre) await deps.update(job);
     }
-    await deps.remove(job);
+    if (deps.openInNotability && !job.inNotability) {
+      try {
+        await deps.openInNotability(path);
+        job.inNotability = true;
+        result.openedInNotability++;
+      } catch (error) {
+        isWaiting = true;
+        report(error);
+      }
+      if (job.inNotability) await deps.update(job);
+    }
+    if (isWaiting) result.waiting++;
+    else await deps.remove(job);
   }
   return result;
 }

@@ -16,6 +16,7 @@ export interface TodoistInboxSettings {
   pdfFolder: string;
   addToCalibre: boolean;
   calibredbPath: string;
+  openInNotability: boolean;
 }
 
 export const DEFAULT_SETTINGS: TodoistInboxSettings = {
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS: TodoistInboxSettings = {
   pdfFolder: "Papers",
   addToCalibre: false,
   calibredbPath: "/Applications/calibre.app/Contents/MacOS/calibredb",
+  openInNotability: false,
 };
 
 export class TodoistInboxSettingTab extends PluginSettingTab {
@@ -178,6 +180,16 @@ export class TodoistInboxSettingTab extends PluginSettingTab {
             settings.calibredbPath = value.trim() || DEFAULT_SETTINGS.calibredbPath;
             await plugin.saveState();
           }),
+      );
+
+    new Setting(containerEl)
+      .setName("Open in Notability")
+      .setDesc("Also opens each saved PDF once in Notability, to be imported there. macOS only.")
+      .addToggle((toggle) =>
+        toggle.setValue(settings.openInNotability).onChange(async (value) => {
+          settings.openInNotability = value;
+          await plugin.saveState();
+        }),
       );
   }
 }

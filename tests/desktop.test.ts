@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, open, readdir, readFile, rm, writeFile } from "n
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { expandHome, findBaseFolder, prepareFolder, runCalibre, saveFile } from "../src/desktop";
+import { expandHome, findBaseFolder, openInNotability, prepareFolder, runCalibre, saveFile } from "../src/desktop";
 
 const bytes = (text: string): ArrayBuffer => new Uint8Array(new TextEncoder().encode(text)).buffer;
 
@@ -81,4 +81,16 @@ it("explains why Calibre failed", async () => {
   await expect(script("console.error('Another calibre program such as x is running.'); process.exit(1)")).rejects.toThrow(/Calibre is open/);
   await expect(script("console.error('first\\nbroken library'); process.exit(1)")).rejects.toThrow("calibredb failed: broken library");
   await expect(runCalibre(join(root, "none"), [])).rejects.toThrow(/not found/);
+});
+
+it("opens the PDF in Notability and explains why it failed", async () => {
+  const command = join(root, "open");
+  const run = async (script: string) => {
+    await writeFile(command, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return openInNotability("/p/a b.pdf", command);
+  };
+  await run(`printf '%s\\n' "$@" > "${join(root, "args")}"`);
+  expect(await readFile(join(root, "args"), "utf8")).toBe("-b\ncom.gingerlabs.Notability\n/p/a b.pdf\n");
+  await expect(run("echo 'no such app' >&2; exit 1")).rejects.toThrow("could not be opened: no such app");
+  await expect(openInNotability("/p/a.pdf", join(root, "none"))).rejects.toThrow(/macOS only/);
 });

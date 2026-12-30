@@ -9,7 +9,7 @@ import {
   TFile,
   type RequestUrlResponse,
 } from "obsidian";
-import { fileExists, findBaseFolder, prepareFolder, runCalibre, saveFile } from "./desktop";
+import { fileExists, findBaseFolder, openInNotability, prepareFolder, runCalibre, saveFile } from "./desktop";
 import type { HttpGet } from "./http";
 import { importInbox, type ExistingNotes, type ImportResult } from "./importer";
 import { urlKey } from "./links";
@@ -42,7 +42,7 @@ export default class TodoistInboxPlugin extends Plugin {
   settings: TodoistInboxSettings = { ...DEFAULT_SETTINGS };
   private processed = new Set<string>();
   private failedLookups = new Map<string, number>();
-  /** Papers whose PDF is not yet saved or not yet in Calibre. */
+  /** Papers whose PDF is not yet saved or not yet in Calibre or Notability. */
   private papers: PaperJob[] = [];
   private running = false;
   private lastRun = 0;
@@ -122,7 +122,8 @@ export default class TodoistInboxPlugin extends Plugin {
       const paperError = papers.errors.join(" ");
       const isNewError = paperError !== "" && paperError !== this.lastPaperError;
       this.lastPaperError = paperError;
-      const progress = (notes?.created ?? 0) + papers.saved + papers.addedToCalibre + papers.unavailable;
+      const { saved, addedToCalibre, openedInNotability, unavailable } = papers;
+      const progress = (notes?.created ?? 0) + saved + addedToCalibre + openedInNotability + unavailable;
       if (progress > 0 || isNewError || isNewImportError) {
         new Notice(`Todoist Inbox: ${describe(result, isNewError)}`);
       }
@@ -146,8 +147,8 @@ export default class TodoistInboxPlugin extends Plugin {
         console.error("Todoist Inbox: could not read the Inbox", error);
         importError = errorMessage(error);
       }
-      // Without Todoist, saved PDFs can still go to Calibre. Downloads wait, as this computer may be offline
-      // and a paper is given up after a few failed ones.
+      // Without Todoist, saved PDFs can still go to Calibre and Notability. Downloads wait, as this computer may be
+      // offline and a paper is given up after a few failed ones.
       return { notes, importError, papers: await this.exportPapers(notes === null) };
     } finally {
       this.running = false;
@@ -222,6 +223,7 @@ export default class TodoistInboxPlugin extends Plugin {
       savePdf: saveFile,
       pdfExists: fileExists,
       addToCalibre: addToCalibre ? (job, path) => runCalibre(calibredbPath, calibreArguments(job, path)) : null,
+      openInNotability: this.settings.openInNotability ? (path) => openInNotability(path) : null,
       update: () => this.saveState(),
       remove: async (job) => {
         this.papers = this.papers.filter((queued) => queued !== job);
@@ -299,14 +301,18 @@ function describe({ notes, importError, papers }: RunResult, withErrors: boolean
   return [importError, done].filter(Boolean).join(" ");
 }
 
-function describePapers({ saved, addedToCalibre, waiting, unavailable, errors }: PaperResult, withErrors: boolean): string {
+function describePapers(
+  { saved, addedToCalibre, openedInNotability, waiting, unavailable, errors }: PaperResult,
+  withErrors: boolean,
+): string {
   const counts = [
     saved && `${saved} PDF${saved === 1 ? "" : "s"} saved`,
     addedToCalibre && `${addedToCalibre} added to Calibre`,
+    openedInNotability && `${openedInNotability} opened in Notability`,
     waiting && `${waiting} paper${waiting === 1 ? "" : "s"} waiting`,
     unavailable && `${unavailable} without a downloadable PDF`,
   ].filter(Boolean);
-  return counts.join(", ") + (withErrors && errors.length > 0 ? `. ${errors.join(" ")}` : "");
+  return [counts.join(", "), withErrors ? errors.join(" ") : ""].filter(Boolean).join(". ");
 }
 
 function describeNotes({ created, duplicates, postponed, failed }: ImportResult): string {
