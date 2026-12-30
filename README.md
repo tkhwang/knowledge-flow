@@ -55,7 +55,7 @@ The PDF of each new paper is saved to the `Papers` folder in your Dropbox by def
 - **Supported links**: arXiv, links that end in `.pdf`, and pages that name their PDF in a `citation_pdf_url` tag. Papers without a free PDF still get a note.
 - **Earlier papers**: only papers imported while a PDF location is set are saved automatically. For an earlier one, open its note and run **Todoist Inbox: Save the paper of the current note**.
 - **Calibre**: with **Add to Calibre** on, each saved PDF is added to your Calibre library with its title, authors and the tag `paper`. While Calibre is open, papers wait until it is closed.
-- **Notability**: there is no automatic integration. Import the PDF into Notability yourself from the cloud folder it was saved to.
+- **Notability** (macOS only): with **Open in Notability** on, each saved PDF is opened once in Notability, which comes to the front. Finish the import there if it asks. The plugin cannot tell whether the import was completed; to open a paper again, run **Save the paper of the current note**.
 
 ## Settings
 
@@ -70,6 +70,7 @@ The PDF of each new paper is saved to the `Papers` folder in your Dropbox by def
 | PDF folder | `Papers` (inside the PDF location) |
 | Add to Calibre | off |
 | Path to calibredb | `/Applications/calibre.app/Contents/MacOS/calibredb` |
+| Open in Notability | off |
 
 Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{date:YYYY-MM-DD}}`. The `author`, `url`, `kind` and `todoist_id` properties are filled in, or added if the template lacks them.
 

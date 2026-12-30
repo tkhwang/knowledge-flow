@@ -55,7 +55,7 @@ pnpm local <vault 경로>
 - **지원하는 링크**: arXiv, `.pdf`로 끝나는 링크, `citation_pdf_url` 태그로 PDF를 알려주는 페이지. 무료 PDF가 없는 논문도 노트는 만듭니다.
 - **이전에 가져온 논문**: PDF 위치를 설정한 뒤에 가져온 논문만 자동으로 저장합니다. 이전 논문은 노트를 열고 **Todoist Inbox: Save the paper of the current note**를 실행하세요.
 - **Calibre**: **Add to Calibre**를 켜면 저장한 PDF를 제목, 저자, `paper` 태그와 함께 Calibre 서재에 추가합니다. Calibre가 열려 있으면 닫힐 때까지 기다립니다.
-- **Notability**: 자동 연동은 없습니다. 클라우드 폴더에 저장된 PDF를 Notability에서 직접 가져와 필기하세요.
+- **Notability** (macOS 전용): **Open in Notability**를 켜면 저장한 PDF를 Notability에서 한 번 엽니다. 이때 Notability가 앞으로 나오며, 가져오기 확인을 물으면 직접 마무리하세요. 플러그인은 가져오기가 끝났는지 알 수 없습니다. 다시 열려면 **Save the paper of the current note**를 실행하세요.
 
 ## 설정
 
@@ -70,6 +70,7 @@ pnpm local <vault 경로>
 | PDF folder | `Papers`(PDF location 안의 폴더) |
 | Add to Calibre | 꺼짐 |
 | Path to calibredb | `/Applications/calibre.app/Contents/MacOS/calibredb` |
+| Open in Notability | 꺼짐 |
 
 템플릿에는 `{{title}}`, `{{date}}`, `{{time}}`과 `{{date:YYYY-MM-DD}}` 같은 형식을 쓸 수 있습니다. `author`, `url`, `kind`, `todoist_id` 속성은 자동으로 채우고, 템플릿에 없으면 추가합니다.
 

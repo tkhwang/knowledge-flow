@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
   <title id="title">Todoist Inbox: the todo and paper flows</title>
-  <desc id="desc">todo: a link in Todoist becomes an Obsidian note. paper: a paper link in Todoist becomes an Obsidian note, and its PDF is downloaded, to be added to Calibre or opened by hand in Notability.</desc>
+  <desc id="desc">todo: a link in Todoist becomes an Obsidian note. paper: a paper link in Todoist becomes an Obsidian note, and its PDF is downloaded, to be added to Calibre and opened in Notability.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif; }
     .name { font-size: 29px; font-weight: 700; }
@@ -18,7 +18,7 @@
     <path d="M342 400H416M404 388L416 400L404 412"/>
     <path d="M374 400V540H416M404 528L416 540L404 552"/>
     <path d="M752 540H788V485H826M814 473L826 485L814 497"/>
-    <path d="M788 540V595H826" stroke-dasharray="3 11"/>
+    <path d="M788 540V595H826"/>
     <path d="M814 583L826 595L814 607"/>
   </g>
   <path d="M60 317H1140" stroke="#484058" stroke-width="2"/>
@@ -49,8 +49,8 @@
     <rect x="840" y="435" width="300" height="100" rx="14" fill="#F6F3EC"/>
     <text x="864" y="479" class="name" fill="#26222F">Calibre</text>
     <text x="864" y="514" class="note" fill="#625C6E">Added for you (optional)</text>
-    <rect x="840" y="549" width="300" height="100" rx="14" fill="none" stroke="#BDB6CC" stroke-width="2" stroke-dasharray="8 7"/>
-    <text x="864" y="593" class="name" fill="#F6F3EC">Notability</text>
-    <text x="864" y="628" class="note" fill="#BDB6CC">Open it yourself</text>
+    <rect x="840" y="549" width="300" height="100" rx="14" fill="#F6F3EC"/>
+    <text x="864" y="593" class="name" fill="#26222F">Notability</text>
+    <text x="864" y="628" class="note" fill="#625C6E">Opened for you (optional)</text>
   </g>
 </svg>

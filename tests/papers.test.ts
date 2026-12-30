@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { calibreArguments, downloadPdf, exportPapers, type PaperDependencies, type PaperJob } from "../src/papers";
+import { calibreArguments, downloadPdf, enqueuePaper, exportPapers, type PaperDependencies, type PaperJob } from "../src/papers";
 import { fakeHttp, reply } from "./helpers";
 
 const pdf = () => reply("%PDF-1.7 content", "application/pdf");
@@ -9,6 +9,7 @@ function setup(overrides: Partial<PaperDependencies> = {}) {
   const http = fakeHttp({ "https://arxiv.org/pdf/1706.03762": pdf() });
   const saved: string[] = [];
   const inCalibre: string[] = [];
+  const inNotability: string[] = [];
   const removed: PaperJob[] = [];
   const deps: PaperDependencies = {
     get: http.get,
@@ -16,26 +17,28 @@ function setup(overrides: Partial<PaperDependencies> = {}) {
     savePdf: async (_, name) => (saved.push(name), `/papers/${name}`),
     pdfExists: async () => true,
     addToCalibre: async (_, path) => void inCalibre.push(path),
+    openInNotability: async (path) => void inNotability.push(path),
     update: async () => {},
     remove: async (done) => void removed.push(done),
     ...overrides,
   };
-  return { deps, saved, inCalibre, removed, calls: http.calls };
+  return { deps, saved, inCalibre, inNotability, removed, calls: http.calls };
 }
 
-it("saves the PDF, adds it to Calibre and forgets the job", async () => {
-  const { deps, saved, inCalibre, removed } = setup();
+it("saves the PDF, adds it to Calibre, opens it in Notability and forgets the job", async () => {
+  const { deps, saved, inCalibre, inNotability, removed } = setup();
   expect(await exportPapers([job()], deps)).toEqual({
-    saved: 1, addedToCalibre: 1, waiting: 0, unavailable: 0, errors: [],
+    saved: 1, addedToCalibre: 1, openedInNotability: 1, waiting: 0, unavailable: 0, errors: [],
   });
   expect(saved).toEqual(["A Title.pdf"]);
   expect(inCalibre).toEqual(["/papers/A Title.pdf"]);
+  expect(inNotability).toEqual(["/papers/A Title.pdf"]);
   expect(removed).toHaveLength(1);
 });
 
-it("only saves the PDF when Calibre is off", async () => {
-  const { deps, removed } = setup({ addToCalibre: null });
-  expect(await exportPapers([job()], deps)).toMatchObject({ saved: 1, addedToCalibre: 0 });
+it("only saves the PDF when Calibre and Notability are off", async () => {
+  const { deps, removed } = setup({ addToCalibre: null, openInNotability: null });
+  expect(await exportPapers([job()], deps)).toMatchObject({ saved: 1, addedToCalibre: 0, openedInNotability: 0 });
   expect(removed).toHaveLength(1);
 });
 
@@ -53,6 +56,64 @@ it("keeps waiting while Calibre is open, without downloading again", async () =>
   expect(removed).toEqual([]);
   deps.addToCalibre = async () => {};
   expect(await exportPapers([paper], deps)).toMatchObject({ saved: 0, addedToCalibre: 1 });
+});
+
+it("hands a paper to each app once, even while the other one is unavailable", async () => {
+  const fail = async () => {
+    throw new Error("unavailable");
+  };
+  const closed = setup({ addToCalibre: fail });
+  let paper = job();
+  const states: PaperJob[] = [];
+  closed.deps.update = async (progress) => void states.push({ ...progress });
+  expect(await exportPapers([paper], closed.deps)).toMatchObject({ openedInNotability: 1, waiting: 1 });
+  expect(states.at(-1)).toMatchObject({ inNotability: true });
+  paper = JSON.parse(JSON.stringify(paper)) as PaperJob; // as after a restart
+  closed.deps.addToCalibre = async () => {};
+  expect(await exportPapers([paper], closed.deps)).toMatchObject({ addedToCalibre: 1, openedInNotability: 0, waiting: 0 });
+  expect(closed.inNotability).toHaveLength(1);
+  expect(closed.removed).toEqual([paper]);
+
+  const noNotability = setup({ openInNotability: fail });
+  const other = job();
+  for (let run = 0; run < 2; run++) await exportPapers([other], noNotability.deps);
+  expect(noNotability.inCalibre).toHaveLength(1);
+  expect(noNotability.removed).toEqual([]);
+  const both = setup({ addToCalibre: fail, openInNotability: fail });
+  expect(await exportPapers([job()], both.deps)).toMatchObject({ waiting: 1, errors: ["unavailable"] });
+});
+
+it("opens a paper waiting for Calibre in Notability again only when the user asks for it", async () => {
+  const { deps, inNotability } = setup({
+    addToCalibre: async () => {
+      throw new Error("Calibre is open");
+    },
+  });
+  const jobs: PaperJob[] = [];
+  expect(enqueuePaper(jobs, job())).toBe(true);
+  await exportPapers(jobs, deps);
+  expect(enqueuePaper(jobs, job())).toBe(false);
+  await exportPapers(jobs, deps);
+  expect(inNotability).toHaveLength(1);
+  expect(enqueuePaper(jobs, job(), true)).toBe(true);
+  await exportPapers(jobs, deps);
+  expect(inNotability).toHaveLength(2);
+  expect(jobs).toHaveLength(1);
+});
+
+it("keeps a paper that is asked for again while its progress is being saved", async () => {
+  const { deps, inNotability, removed } = setup();
+  const jobs = [job()];
+  let asked = false;
+  deps.update = async ({ inNotability: opened }) => {
+    if (opened && !asked) asked = enqueuePaper(jobs, job(), true);
+  };
+  expect(await exportPapers(jobs, deps)).toMatchObject({ openedInNotability: 1, waiting: 1 });
+  expect(asked).toBe(true);
+  expect(removed).toEqual([]);
+  expect(await exportPapers(jobs, deps)).toMatchObject({ openedInNotability: 1, addedToCalibre: 0, waiting: 0 });
+  expect(inNotability).toHaveLength(2);
+  expect(removed).toHaveLength(1);
 });
 
 it("downloads again when the saved PDF is gone", async () => {
