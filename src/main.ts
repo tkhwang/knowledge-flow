@@ -14,7 +14,7 @@ import type { HttpGet } from "./http";
 import { importInbox, type ExistingNotes, type ImportResult } from "./importer";
 import { urlKey } from "./links";
 import { DEFAULT_TEMPLATE } from "./note";
-import { calibreArguments, exportPapers, type PaperJob, type PaperResult } from "./papers";
+import { calibreArguments, enqueuePaper, exportPapers, type PaperJob, type PaperResult } from "./papers";
 import { DEFAULT_SETTINGS, TodoistInboxSettingTab, type TodoistInboxSettings } from "./settings";
 
 // Obsidian types `moment` as a namespace, which TypeScript refuses to call.
@@ -188,7 +188,7 @@ export default class TodoistInboxPlugin extends Plugin {
     }
     const author: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.author;
     try {
-      await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" });
+      await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" }, true);
     } catch (error) {
       new Notice(`Todoist Inbox: ${errorMessage(error)}`);
       return;
@@ -207,10 +207,8 @@ export default class TodoistInboxPlugin extends Plugin {
     }
   }
 
-  private async queuePaper(job: PaperJob): Promise<void> {
-    if (this.papers.some((queued) => urlKey(queued.url) === urlKey(job.url))) return;
-    this.papers.push(job);
-    await this.saveState();
+  private async queuePaper(job: PaperJob, reopen = false): Promise<void> {
+    if (enqueuePaper(this.papers, job, reopen)) await this.saveState();
   }
 
   private async exportPapers(savedOnly = false): Promise<PaperResult> {

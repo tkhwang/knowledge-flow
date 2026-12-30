@@ -1,5 +1,5 @@
 import { decodeText, type HttpGet } from "./http";
-import { arxivId, parseUrl, type Kind } from "./links";
+import { arxivId, parseUrl, urlKey, type Kind } from "./links";
 import { getOk, LookupError } from "./metadata";
 import { toFileName } from "./note";
 
@@ -50,6 +50,21 @@ export interface PaperResult {
 
 export function isPaper(kind: Kind, rawUrl: string): boolean {
   return kind === "paper" || /\.pdf$/i.test(parseUrl(rawUrl)?.pathname ?? "");
+}
+
+/**
+ * Queues a paper unless it already is, and tells whether the queue changed. With `reopen`, for a paper the user
+ * asks for, one that is still waiting for Calibre is opened in Notability again.
+ */
+export function enqueuePaper(jobs: PaperJob[], job: PaperJob, reopen = false): boolean {
+  const queued = jobs.find(({ url }) => urlKey(url) === urlKey(job.url));
+  if (!queued) {
+    jobs.push(job);
+    return true;
+  }
+  if (!reopen || !queued.inNotability) return false;
+  queued.inNotability = false;
+  return true;
 }
 
 export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): Promise<PaperResult> {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { calibreArguments, downloadPdf, exportPapers, type PaperDependencies, type PaperJob } from "../src/papers";
+import { calibreArguments, downloadPdf, enqueuePaper, exportPapers, type PaperDependencies, type PaperJob } from "../src/papers";
 import { fakeHttp, reply } from "./helpers";
 
 const pdf = () => reply("%PDF-1.7 content", "application/pdf");
@@ -81,6 +81,24 @@ it("hands a paper to each app once, even while the other one is unavailable", as
   expect(noNotability.removed).toEqual([]);
   const both = setup({ addToCalibre: fail, openInNotability: fail });
   expect(await exportPapers([job()], both.deps)).toMatchObject({ waiting: 1, errors: ["unavailable"] });
+});
+
+it("opens a paper waiting for Calibre in Notability again only when the user asks for it", async () => {
+  const { deps, inNotability } = setup({
+    addToCalibre: async () => {
+      throw new Error("Calibre is open");
+    },
+  });
+  const jobs: PaperJob[] = [];
+  expect(enqueuePaper(jobs, job())).toBe(true);
+  await exportPapers(jobs, deps);
+  expect(enqueuePaper(jobs, job())).toBe(false);
+  await exportPapers(jobs, deps);
+  expect(inNotability).toHaveLength(1);
+  expect(enqueuePaper(jobs, job(), true)).toBe(true);
+  await exportPapers(jobs, deps);
+  expect(inNotability).toHaveLength(2);
+  expect(jobs).toHaveLength(1);
 });
 
 it("downloads again when the saved PDF is gone", async () => {
