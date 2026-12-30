@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
+  <title id="title">Todoist Inbox: the todo and paper flows</title>
+  <desc id="desc">todo: a link in Todoist becomes an Obsidian note. paper: a paper link in Todoist becomes an Obsidian note, and its PDF is downloaded, to be added to Calibre or opened by hand in Notability.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+    .name { font-size: 29px; font-weight: 700; }
+    .note { font-size: 21px; }
+  </style>
+  <rect width="1200" height="690" rx="24" fill="#1D1A26"/>
+
+  <g id="title-block">
+    <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Todoist Inbox</text>
+    <text x="60" y="138" font-size="27" fill="#BDB6CC">Links saved in Todoist become Obsidian notes</text>
+  </g>
+
+  <g id="arrows" fill="none" stroke="#A88BFA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M342 235H416M404 223L416 235L404 247"/>
+    <path d="M342 400H416M404 388L416 400L404 412"/>
+    <path d="M374 400V540H416M404 528L416 540L404 552"/>
+    <path d="M752 540H788V485H826M814 473L826 485L814 497"/>
+    <path d="M788 540V595H826" stroke-dasharray="3 11"/>
+    <path d="M814 583L826 595L814 607"/>
+  </g>
+  <path d="M60 317H1140" stroke="#484058" stroke-width="2"/>
+
+  <g id="todo">
+    <rect x="60" y="180" width="270" height="110" rx="14" fill="#FFFDF9"/>
+    <circle cx="91" cy="219" r="12" fill="none" stroke="#D1402F" stroke-width="3"/>
+    <text x="115" y="229" class="name" fill="#D1402F">todo</text>
+    <text x="312" y="229" class="note" font-weight="600" fill="#26222F" text-anchor="end">Todoist</text>
+    <text x="80" y="267" class="note" fill="#625C6E">Video, article, repo</text>
+    <rect x="430" y="180" width="310" height="110" rx="14" fill="#2B2638" stroke="#A88BFA" stroke-width="2"/>
+    <text x="454" y="229" class="name" fill="#C4B0FF">Obsidian</text>
+    <text x="454" y="267" class="note" fill="#F6F3EC">One note per link</text>
+  </g>
+
+  <g id="paper">
+    <rect x="60" y="345" width="270" height="110" rx="14" fill="#FFFDF9"/>
+    <circle cx="91" cy="384" r="12" fill="none" stroke="#D1402F" stroke-width="3"/>
+    <text x="115" y="394" class="name" fill="#D1402F">paper</text>
+    <text x="312" y="394" class="note" font-weight="600" fill="#26222F" text-anchor="end">Todoist</text>
+    <text x="80" y="432" class="note" fill="#625C6E">arXiv and other papers</text>
+    <rect x="430" y="345" width="310" height="110" rx="14" fill="#2B2638" stroke="#A88BFA" stroke-width="2"/>
+    <text x="454" y="394" class="name" fill="#C4B0FF">Obsidian</text>
+    <text x="454" y="432" class="note" fill="#F6F3EC">Note with title and authors</text>
+    <rect x="430" y="485" width="310" height="110" rx="14" fill="#F6F3EC"/>
+    <text x="454" y="534" class="name" fill="#26222F">PDF download</text>
+    <text x="454" y="572" class="note" fill="#625C6E">Dropbox or another folder</text>
+    <rect x="840" y="435" width="300" height="100" rx="14" fill="#F6F3EC"/>
+    <text x="864" y="479" class="name" fill="#26222F">Calibre</text>
+    <text x="864" y="514" class="note" fill="#625C6E">Added for you (optional)</text>
+    <rect x="840" y="549" width="300" height="100" rx="14" fill="none" stroke="#BDB6CC" stroke-width="2" stroke-dasharray="8 7"/>
+    <text x="864" y="593" class="name" fill="#F6F3EC">Notability</text>
+    <text x="864" y="628" class="note" fill="#BDB6CC">Open it yourself</text>
+  </g>
+</svg>
