@@ -1,14 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
-  <title id="title">Knowledge Flow: Todoist에서 Obsidian, Calibre, Notability로</title>
-  <desc id="desc">Todoist에 담은 모든 링크는 Obsidian 노트가 된다. 논문은 PDF도 저장해 Calibre에 추가하고 Notability에서 열 수 있다.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">Knowledge Flow: Todoist에서 Obsidian으로, 논문은 Calibre와 Notability까지</title>
+  <desc id="desc">Todoist에 담은 모든 링크는 Obsidian 노트가 된다. 논문은 PDF도 폴더에 저장되어 Calibre와 Notability로 이어진다.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif; }
     .name { font-size: 32px; font-weight: 700; }
     .note { font-size: 21px; fill: #625C6E; }
-    .label { font-size: 24px; font-weight: 650; fill: #F6F3EC; }
-    .hint { font-size: 20px; fill: #BDB6CC; }
+    .label { font-size: 24px; font-weight: 650; fill: #F6F3EC; text-anchor: middle; }
   </style>
-  <rect width="1200" height="640" rx="24" fill="#1D1A26"/>
+  <rect width="1200" height="520" rx="24" fill="#1D1A26"/>
 
   <g id="title-block">
     <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Knowledge Flow</text>
@@ -16,32 +15,32 @@
   </g>
 
   <g id="arrows" fill="none" stroke="#A88BFA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M372 385H420M420 245V470M420 245H806M794 233L806 245L794 257"/>
-    <path d="M420 470H760M760 405V535"/>
-    <path d="M760 405H806M794 393L806 405L794 417"/>
-    <path d="M760 535H806M794 523L806 535L794 547"/>
+    <path d="M322 330H456M444 318L456 330L444 342"/>
+    <path d="M742 330H814M814 255V405"/>
+    <path d="M814 255H886M874 243L886 255L874 267"/>
+    <path d="M814 405H886M874 393L886 405L874 417"/>
   </g>
   <g id="labels">
-    <text x="446" y="226" class="label">모든 링크 → 노트</text>
-    <text x="446" y="279" class="hint">영상 · 글 · 저장소 · 논문</text>
-    <text x="446" y="451" class="label">논문은 PDF도</text>
-    <text x="446" y="504" class="hint">Dropbox 등 폴더에 저장</text>
+    <text x="389" y="306" class="label">모든 링크</text>
+    <text x="814" y="230" class="label">논문 PDF</text>
   </g>
 
-  <g id="input">
-    <rect x="60" y="320" width="300" height="130" rx="14" fill="#FFFDF9"/>
-    <text x="88" y="380" class="name" style="fill:#D1402F">Todoist</text>
-    <text x="88" y="418" class="note">Inbox에 링크 담기</text>
+  <g id="todoist">
+    <rect x="60" y="270" width="250" height="120" rx="14" fill="#FFFDF9"/>
+    <text x="84" y="325" class="name" style="fill:#D1402F">Todoist</text>
+    <text x="84" y="362" class="note">Inbox에 담은 링크</text>
   </g>
-  <g id="outputs">
-    <rect x="820" y="190" width="320" height="110" rx="14" fill="#FFFDF9"/>
-    <text x="848" y="240" class="name" style="fill:#7447E0">Obsidian</text>
-    <text x="848" y="276" class="note">링크마다 노트 하나</text>
-    <rect x="820" y="350" width="320" height="110" rx="14" fill="#FFFDF9"/>
-    <text x="848" y="400" class="name" style="fill:#26222F">Calibre</text>
-    <text x="848" y="436" class="note">서재에 자동 추가 (선택)</text>
-    <rect x="820" y="480" width="320" height="110" rx="14" fill="#FFFDF9"/>
-    <text x="848" y="530" class="name" style="fill:#26222F">Notability</text>
-    <text x="848" y="566" class="note">자동으로 열기 (선택)</text>
+  <g id="obsidian">
+    <rect x="470" y="270" width="260" height="120" rx="14" fill="#FFFDF9"/>
+    <text x="494" y="325" class="name" style="fill:#7447E0">Obsidian</text>
+    <text x="494" y="362" class="note">링크마다 노트 하나</text>
+  </g>
+  <g id="paper-apps">
+    <rect x="900" y="200" width="240" height="110" rx="14" fill="#FFFDF9"/>
+    <text x="924" y="250" class="name" style="fill:#26222F">Calibre</text>
+    <text x="924" y="286" class="note">서재에 추가 (선택)</text>
+    <rect x="900" y="350" width="240" height="110" rx="14" fill="#FFFDF9"/>
+    <text x="924" y="400" class="name" style="fill:#26222F">Notability</text>
+    <text x="924" y="436" class="note">앱에서 열기 (선택)</text>
   </g>
 </svg>

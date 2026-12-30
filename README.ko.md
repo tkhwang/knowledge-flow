@@ -1,7 +1,7 @@
 [English](README.md) | **한국어**
 
 <p align="center">
-  <img src="./assets/readme/workflow.ko.svg" width="100%" alt="Todoist에 담은 모든 링크는 Obsidian 노트가 되고, 논문은 PDF로도 저장되어 Calibre와 Notability로 이어지는 흐름">
+  <img src="./assets/readme/workflow.ko.svg" width="100%" alt="Todoist에 담은 모든 링크는 Obsidian 노트가 되고, 그중 논문은 PDF가 Calibre와 Notability까지 이어지는 흐름">
 </p>
 
 # Knowledge Flow
