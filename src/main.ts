@@ -1,21 +1,20 @@
 import {
-  getFrontMatterInfo,
   moment,
-  normalizePath,
   Notice,
-  parseYaml,
   Plugin,
   requestUrl,
-  TFile,
   type RequestUrlResponse,
+  type TFile,
 } from "obsidian";
-import { fileExists, findBaseFolder, openInNotability, prepareFolder, runCalibre, saveFile } from "./desktop";
+import { fileExists, findBaseFolder, prepareFolder, saveFile } from "./desktop";
 import type { HttpGet } from "./http";
-import { importInbox, type ExistingNotes, type ImportResult } from "./importer";
-import { urlKey } from "./links";
-import { DEFAULT_TEMPLATE } from "./note";
-import { calibreArguments, enqueuePaper, exportPapers, type PaperJob, type PaperResult } from "./papers";
-import { DEFAULT_SETTINGS, TodoistInboxSettingTab, type TodoistInboxSettings } from "./settings";
+import { importItems, type ImportResult } from "./importer";
+import { enqueuePaper, exportPapers, restorePaper, type PaperJob, type PaperResult } from "./papers";
+import { DEFAULT_SETTINGS, KnowledgeFlowSettingTab, type KnowledgeFlowSettings } from "./settings";
+import { calibre } from "./sinks/calibre";
+import { notability } from "./sinks/notability";
+import { obsidianNotes } from "./sinks/obsidian";
+import { todoistInbox } from "./sources/todoist";
 
 // Obsidian types `moment` as a namespace, which TypeScript refuses to call.
 const now = moment as unknown as () => { format(format: string): string };
@@ -25,7 +24,7 @@ const DOWNLOAD_TIMEOUT_MS = 120_000;
 const TICK_MS = 60_000;
 
 interface SavedState {
-  settings?: Partial<TodoistInboxSettings>;
+  settings?: Partial<KnowledgeFlowSettings>;
   processedTaskIds?: string[];
   failedLookups?: Record<string, number>;
   papers?: PaperJob[];
@@ -38,11 +37,11 @@ interface RunResult {
   papers: PaperResult;
 }
 
-export default class TodoistInboxPlugin extends Plugin {
-  settings: TodoistInboxSettings = { ...DEFAULT_SETTINGS };
+export default class KnowledgeFlowPlugin extends Plugin {
+  settings: KnowledgeFlowSettings = { ...DEFAULT_SETTINGS };
   private processed = new Set<string>();
   private failedLookups = new Map<string, number>();
-  /** Papers whose PDF is not yet saved or not yet in Calibre or Notability. */
+  /** Papers whose PDF is not yet saved or not yet in every app. */
   private papers: PaperJob[] = [];
   private running = false;
   private lastRun = 0;
@@ -57,9 +56,9 @@ export default class TodoistInboxPlugin extends Plugin {
     this.processed = new Set(saved.processedTaskIds ?? []);
     this.failedLookups = new Map(Object.entries(saved.failedLookups ?? {}));
 
-    this.papers = saved.papers ?? [];
+    this.papers = (saved.papers ?? []).map(restorePaper);
 
-    this.addSettingTab(new TodoistInboxSettingTab(this.app, this));
+    this.addSettingTab(new KnowledgeFlowSettingTab(this.app, this));
     this.addCommand({ id: "import-now", name: "Import now", callback: () => void this.runManually() });
     this.addCommand({
       id: "save-paper",
@@ -93,18 +92,18 @@ export default class TodoistInboxPlugin extends Plugin {
   private async runManually(): Promise<void> {
     const token = this.getToken();
     if (!token) {
-      new Notice("Todoist Inbox: set your API token in the plugin settings first.");
+      new Notice("Knowledge Flow: set your API token in the plugin settings first.");
       return;
     }
     if (this.running) {
-      new Notice("Todoist Inbox: an import is already running.");
+      new Notice("Knowledge Flow: an import is already running.");
       return;
     }
     try {
       const result = await this.run(token);
-      new Notice(`Todoist Inbox: ${describe(result, true) || "nothing new."}`);
+      new Notice(`Knowledge Flow: ${describe(result, true) || "nothing new."}`);
     } catch (error) {
-      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      new Notice(`Knowledge Flow: ${errorMessage(error)}`);
     }
   }
 
@@ -122,15 +121,16 @@ export default class TodoistInboxPlugin extends Plugin {
       const paperError = papers.errors.join(" ");
       const isNewError = paperError !== "" && paperError !== this.lastPaperError;
       this.lastPaperError = paperError;
-      const { saved, addedToCalibre, openedInNotability, unavailable } = papers;
-      const progress = (notes?.created ?? 0) + saved + addedToCalibre + openedInNotability + unavailable;
+      const { saved, delivered, unavailable } = papers;
+      const deliveries = Object.values(delivered).reduce((sum, count) => sum + count, 0);
+      const progress = (notes?.created ?? 0) + saved + deliveries + unavailable;
       if (progress > 0 || isNewError || isNewImportError) {
-        new Notice(`Todoist Inbox: ${describe(result, isNewError)}`);
+        new Notice(`Knowledge Flow: ${describe(result, isNewError)}`);
       }
     } catch (error) {
-      console.error("Todoist Inbox: import failed", error);
+      console.error("Knowledge Flow: import failed", error);
       const message = errorMessage(error);
-      if (message !== this.lastAutoError) new Notice(`Todoist Inbox: ${message}`);
+      if (message !== this.lastAutoError) new Notice(`Knowledge Flow: ${message}`);
       this.lastAutoError = message;
     }
   }
@@ -144,7 +144,7 @@ export default class TodoistInboxPlugin extends Plugin {
       try {
         notes = await this.importNotes(token);
       } catch (error) {
-        console.error("Todoist Inbox: could not read the Inbox", error);
+        console.error("Knowledge Flow: could not read the Inbox", error);
         importError = errorMessage(error);
       }
       // Without Todoist, saved PDFs can still go to Calibre and Notability. Downloads wait, as this computer may be
@@ -156,9 +156,10 @@ export default class TodoistInboxPlugin extends Plugin {
   }
 
   private importNotes(token: string): Promise<ImportResult> {
-    return importInbox({
+    return importItems({
+      ...obsidianNotes(this.app, this.settings),
       get: httpGet,
-      token,
+      source: todoistInbox(httpGet, token),
       isProcessed: (id) => this.processed.has(id),
       markProcessed: async (id) => {
         this.processed.add(id);
@@ -171,9 +172,6 @@ export default class TodoistInboxPlugin extends Plugin {
         await this.saveState();
         return count;
       },
-      findExisting: () => this.findExisting(),
-      readTemplate: () => this.readTemplate(),
-      createNote: (name, content) => this.createNote(name, content),
       queuePaper: async (job) => {
         if (this.settings.pdfLocation !== "off") await this.queuePaper(job);
       },
@@ -183,36 +181,36 @@ export default class TodoistInboxPlugin extends Plugin {
 
   private async savePaperOf(file: TFile, url: string): Promise<void> {
     if (this.settings.pdfLocation === "off") {
-      new Notice("Todoist Inbox: choose a PDF location in the plugin settings first.");
+      new Notice("Knowledge Flow: choose a PDF location in the plugin settings first.");
       return;
     }
     const author: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.author;
     try {
-      await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" }, true);
+      await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" }, [notability.id]);
     } catch (error) {
-      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      new Notice(`Knowledge Flow: ${errorMessage(error)}`);
       return;
     }
     if (this.running) {
-      new Notice("Todoist Inbox: an import is running; the paper is saved with the next one.");
+      new Notice("Knowledge Flow: an import is running; the paper is saved with the next one.");
       return;
     }
     this.running = true;
     try {
-      new Notice(`Todoist Inbox: ${describePapers(await this.exportPapers(), true)}`);
+      new Notice(`Knowledge Flow: ${describePapers(await this.exportPapers(), true)}`);
     } catch (error) {
-      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      new Notice(`Knowledge Flow: ${errorMessage(error)}`);
     } finally {
       this.running = false;
     }
   }
 
-  private async queuePaper(job: PaperJob, reopen = false): Promise<void> {
-    if (enqueuePaper(this.papers, job, reopen)) await this.saveState();
+  private async queuePaper(job: PaperJob, again: string[] = []): Promise<void> {
+    if (enqueuePaper(this.papers, job, again)) await this.saveState();
   }
 
   private async exportPapers(savedOnly = false): Promise<PaperResult> {
-    const { pdfLocation, pdfOtherFolder, pdfFolder, addToCalibre, calibredbPath } = this.settings;
+    const { pdfLocation, pdfOtherFolder, pdfFolder, addToCalibre, calibredbPath, openInNotability } = this.settings;
     // With saving turned off, papers already queued stay queued.
     const jobs = this.papers.filter((job) => pdfLocation !== "off" && (!savedOnly || job.pdfPath));
     return exportPapers(jobs, {
@@ -220,8 +218,7 @@ export default class TodoistInboxPlugin extends Plugin {
       prepareFolder: async () => prepareFolder(await findBaseFolder(pdfLocation, pdfOtherFolder), pdfFolder),
       savePdf: saveFile,
       pdfExists: fileExists,
-      addToCalibre: addToCalibre ? (job, path) => runCalibre(calibredbPath, calibreArguments(job, path)) : null,
-      openInNotability: this.settings.openInNotability ? (path) => openInNotability(path) : null,
+      sinks: [...(addToCalibre ? [calibre(calibredbPath)] : []), ...(openInNotability ? [notability] : [])],
       update: () => this.saveState(),
       remove: async (job) => {
         this.papers = this.papers.filter((queued) => queued !== job);
@@ -233,45 +230,6 @@ export default class TodoistInboxPlugin extends Plugin {
   private getToken(): string | null {
     const { tokenSecret } = this.settings;
     return tokenSecret ? this.app.secretStorage.getSecret(tokenSecret)?.trim() || null : null;
-  }
-
-  private async findExisting(): Promise<ExistingNotes> {
-    const existing: ExistingNotes = { taskIds: new Set(), urlKeys: new Set() };
-    for (const file of this.app.vault.getMarkdownFiles()) {
-      const properties = await this.readProperties(file);
-      if (properties?.todoist_id) existing.taskIds.add(String(properties.todoist_id));
-      if (typeof properties?.url === "string") existing.urlKeys.add(urlKey(properties.url));
-    }
-    return existing;
-  }
-
-  private async readProperties(file: TFile): Promise<Record<string, unknown> | null> {
-    const cache = this.app.metadataCache.getFileCache(file);
-    if (cache) return cache.frontmatter ?? null;
-    // Right after startup some files may not be indexed yet.
-    try {
-      const info = getFrontMatterInfo(await this.app.vault.cachedRead(file));
-      return info.exists ? (parseYaml(info.frontmatter) as Record<string, unknown> | null) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private async readTemplate(): Promise<string> {
-    const { templatePath } = this.settings;
-    const file = templatePath ? this.app.vault.getAbstractFileByPath(normalizePath(templatePath)) : null;
-    return file instanceof TFile ? this.app.vault.read(file) : DEFAULT_TEMPLATE;
-  }
-
-  private async createNote(name: string, content: string): Promise<void> {
-    const { vault } = this.app;
-    const folder = normalizePath(this.settings.folder);
-    if (folder !== "/" && !(await vault.adapter.exists(folder))) await vault.createFolder(folder);
-
-    const pathFor = (suffix: string): string => normalizePath(`${folder}/${name}${suffix}.md`);
-    let path = pathFor("");
-    for (let n = 2; await vault.adapter.exists(path); n++) path = pathFor(` ${n}`);
-    await vault.create(path, content);
   }
 }
 
@@ -300,13 +258,12 @@ function describe({ notes, importError, papers }: RunResult, withErrors: boolean
 }
 
 function describePapers(
-  { saved, addedToCalibre, openedInNotability, waiting, unavailable, errors }: PaperResult,
+  { saved, delivered, waiting, unavailable, errors }: PaperResult,
   withErrors: boolean,
 ): string {
   const counts = [
     saved && `${saved} PDF${saved === 1 ? "" : "s"} saved`,
-    addedToCalibre && `${addedToCalibre} added to Calibre`,
-    openedInNotability && `${openedInNotability} opened in Notability`,
+    ...Object.entries(delivered).map(([done, count]) => `${count} ${done}`),
     waiting && `${waiting} paper${waiting === 1 ? "" : "s"} waiting`,
     unavailable && `${unavailable} without a downloadable PDF`,
   ].filter(Boolean);

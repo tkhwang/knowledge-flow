@@ -20,14 +20,21 @@ const { values, positionals } = parseArgs({
 const target = positionals[0] ? resolve(process.env.INIT_CWD ?? process.cwd(), positionals[0]) : null;
 const vault = target ?? join(root, "test-vault");
 const pluginDir = join(vault, ".obsidian", "plugins", id);
+// The plugin's ID before it was renamed.
+const oldDataPath = join(vault, ".obsidian", "plugins", "todoist-inbox", "data.json");
 
 if (target && values.reset) fail("--reset only works on the built-in test vault.");
 if (target && !existsSync(join(target, ".obsidian"))) fail(`Not an Obsidian vault (no .obsidian folder): ${target}`);
 
 execFileSync("pnpm", ["build"], { cwd: root, stdio: "inherit" });
 
-if (!target) prepareTestVault();
 mkdirSync(pluginDir, { recursive: true });
+// Without its record of imported tasks, the plugin would create notes again that the user has deleted.
+if (existsSync(oldDataPath) && !existsSync(join(pluginDir, "data.json"))) {
+  copyFileSync(oldDataPath, join(pluginDir, "data.json"));
+  console.log("\nCopied the settings and import history of Todoist Inbox. Turn that plugin off before enabling this one.");
+}
+if (!target) prepareTestVault();
 for (const file of ["main.js", "manifest.json"]) copyFileSync(join(root, file), join(pluginDir, file));
 
 console.log(`\nInstalled ${id} into ${vault}`);

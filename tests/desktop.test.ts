@@ -3,12 +3,14 @@ import { chmod, mkdir, mkdtemp, open, readdir, readFile, rm, writeFile } from "n
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { expandHome, findBaseFolder, openInNotability, prepareFolder, runCalibre, saveFile } from "../src/desktop";
+import { expandHome, findBaseFolder, prepareFolder, saveFile } from "../src/desktop";
+import { runCalibre } from "../src/sinks/calibre";
+import { openInNotability } from "../src/sinks/notability";
 
 const bytes = (text: string): ArrayBuffer => new Uint8Array(new TextEncoder().encode(text)).buffer;
 
 let root = "";
-beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), "todoist-inbox-"))));
+beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), "knowledge-flow-"))));
 afterEach(() => rm(root, { recursive: true }));
 
 it("reuses the same file and never overwrites another", async () => {

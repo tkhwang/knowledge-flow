@@ -1,8 +1,8 @@
 {
-  "name": "obsidian-todoist-inbox",
+  "name": "knowledge-flow",
   "version": "0.1.0",
   "private": true,
-  "description": "One-way import of links from the Todoist Inbox into Obsidian notes.",
+  "description": "Turns saved links into notes, and papers into PDFs in the apps you read them in.",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "scripts": {

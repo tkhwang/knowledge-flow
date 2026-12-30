@@ -20,6 +20,7 @@ const input = {
   title: "A $& B: C",
   description: "",
   properties: { author: 'X "Y"', url: "https://a.com", kind: "paper", todoist_id: "123" },
+  memoHeading: "Todoist memo",
   memo: "",
   formatDate: (format: string) => `<${format}>`,
 };

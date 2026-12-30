@@ -41,6 +41,7 @@ export interface NoteInput {
   /** Shown as a quote under the heading when not empty. */
   description: string;
   properties: Record<string, string>;
+  memoHeading: string;
   memo: string;
   formatDate: (format: string) => string;
 }
@@ -60,7 +61,7 @@ export function renderNote(template: string, input: NoteInput): string {
   });
   for (const [key, value] of Object.entries(input.properties)) lines = setProperty(lines, key, value);
 
-  const memo = input.memo ? `\n## Todoist memo\n\n${input.memo}\n` : "";
+  const memo = input.memo ? `\n## ${input.memoHeading}\n\n${input.memo}\n` : "";
   const filledBody = addDescription(
     fillDates(body, input).replace(/\{\{title\}\}/g, () => input.title),
     input.description,
