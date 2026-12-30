@@ -12,7 +12,8 @@ function setup(overrides: Partial<PaperDependencies> = {}) {
   const removed: PaperJob[] = [];
   const deps: PaperDependencies = {
     get: http.get,
-    savePdf: async (name) => (saved.push(name), `/papers/${name}`),
+    findBaseFolder: async () => "/papers",
+    savePdf: async (_, name) => (saved.push(name), `/papers/${name}`),
     pdfExists: async () => true,
     addToCalibre: async (_, path) => void inCalibre.push(path),
     update: async () => {},
@@ -60,14 +61,15 @@ it("downloads again when the saved PDF is gone", async () => {
   expect(saved).toHaveLength(1);
 });
 
-it("keeps a paper whose folder is missing", async () => {
-  const { deps, removed } = setup({
-    savePdf: async () => {
+it("keeps a paper whose folder is missing, without downloading it", async () => {
+  const { deps, removed, calls } = setup({
+    findBaseFolder: async () => {
       throw new Error("no folder");
     },
   });
   expect(await exportPapers([job()], deps)).toMatchObject({ waiting: 1, errors: ["no folder"] });
   expect(removed).toEqual([]);
+  expect(calls).toEqual([]);
 });
 
 it("gives up after three temporary failures, or at once when there is no PDF", async () => {

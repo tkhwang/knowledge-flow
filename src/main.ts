@@ -9,7 +9,7 @@ import {
   TFile,
   type RequestUrlResponse,
 } from "obsidian";
-import { fileExists, runCalibre, saveFile } from "./desktop";
+import { fileExists, findBaseFolder, runCalibre, saveFile } from "./desktop";
 import type { HttpGet } from "./http";
 import { importInbox, type ExistingNotes, type ImportResult } from "./importer";
 import { urlKey } from "./links";
@@ -50,6 +50,8 @@ export default class TodoistInboxPlugin extends Plugin {
   async onload(): Promise<void> {
     const saved = ((await this.loadData()) ?? {}) as SavedState;
     this.settings = { ...DEFAULT_SETTINGS, ...saved.settings };
+    // Empty used to mean off.
+    this.settings.pdfFolder ||= DEFAULT_SETTINGS.pdfFolder;
     this.processed = new Set(saved.processedTaskIds ?? []);
     this.failedLookups = new Map(Object.entries(saved.failedLookups ?? {}));
 
@@ -151,7 +153,7 @@ export default class TodoistInboxPlugin extends Plugin {
         readTemplate: () => this.readTemplate(),
         createNote: (name, content) => this.createNote(name, content),
         queuePaper: async (job) => {
-          if (this.settings.pdfFolder) await this.queuePaper(job);
+          if (this.settings.pdfLocation !== "off") await this.queuePaper(job);
         },
         formatDate: (format) => now().format(format),
       });
@@ -162,8 +164,8 @@ export default class TodoistInboxPlugin extends Plugin {
   }
 
   private async savePaperOf(file: TFile, url: string): Promise<void> {
-    if (!this.settings.pdfFolder) {
-      new Notice("Todoist Inbox: set a PDF folder in the plugin settings first.");
+    if (this.settings.pdfLocation === "off") {
+      new Notice("Todoist Inbox: choose a PDF location in the plugin settings first.");
       return;
     }
     const author: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.author;
@@ -189,11 +191,12 @@ export default class TodoistInboxPlugin extends Plugin {
   }
 
   private async exportPapers(): Promise<PaperResult> {
-    const { pdfFolder, addToCalibre, calibredbPath } = this.settings;
-    // With the folder removed, papers already queued stay queued.
-    return exportPapers(pdfFolder ? [...this.papers] : [], {
+    const { pdfLocation, pdfOtherFolder, pdfFolder, addToCalibre, calibredbPath } = this.settings;
+    // With saving turned off, papers already queued stay queued.
+    return exportPapers(pdfLocation !== "off" ? [...this.papers] : [], {
       get: httpGetWithin(DOWNLOAD_TIMEOUT_MS),
-      savePdf: (name, body) => saveFile(pdfFolder, name, body),
+      findBaseFolder: () => findBaseFolder(pdfLocation, pdfOtherFolder),
+      savePdf: (base, name, body) => saveFile(base, pdfFolder, name, body),
       pdfExists: fileExists,
       addToCalibre: addToCalibre ? (job, path) => runCalibre(calibredbPath, calibreArguments(job, path)) : null,
       update: () => this.saveState(),
