@@ -94,6 +94,20 @@ it("finds the PDF named by a page and rejects a page posing as one", async () =>
   await expect(downloadPdf(get, "https://lab.org/fake.pdf")).rejects.toThrow(/No PDF/);
 });
 
+it("resolves a relative PDF link from the page a redirect ended at", async () => {
+  const landing = (head: string) => reply(`${head}<meta name="citation_pdf_url" content="/files/x.pdf">`);
+  const pages = {
+    "https://doi.org/10.1/base": landing('<base href="https://lab.org/a/">'),
+    "https://doi.org/10.1/canonical": landing('<link rel="canonical" href="https://lab.org/a">'),
+    "https://doi.org/10.1/abstract": landing('<meta name="citation_abstract_html_url" content="https://lab.org/a">'),
+    "https://doi.org/10.1/og": landing('<meta property="og:url" content="https://lab.org/a">'),
+  };
+  const { get } = fakeHttp({ ...pages, "https://lab.org/files/x.pdf": pdf() });
+  for (const url of Object.keys(pages)) {
+    expect(new TextDecoder().decode(await downloadPdf(get, url))).toContain("%PDF-");
+  }
+});
+
 it("passes the metadata to Calibre in its own format", () => {
   expect(calibreArguments({ ...job(), author: "Kim; Lee; et al." }, "/p/a.pdf")).toEqual([
     "add", "--automerge=ignore", "--title=A: Title", "--authors=Kim & Lee",

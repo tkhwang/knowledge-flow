@@ -116,7 +116,7 @@ async function fromPage(get: HttpGet, url: URL): Promise<Partial<Metadata>> {
     title,
     pageTitles,
     author: joinAuthors(citationTitle ? meta("citation_author") : meta("author").slice(0, 1)),
-    ...(citationTitle ? { kind: "paper" as const } : {}),
+    ...(citationTitle || meta("citation_pdf_url").length > 0 ? { kind: "paper" as const } : {}),
   };
 }
 

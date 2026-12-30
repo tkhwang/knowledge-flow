@@ -32,7 +32,9 @@ interface SavedState {
 }
 
 interface RunResult {
-  notes: ImportResult;
+  /** Null when the Inbox could not be read. */
+  notes: ImportResult | null;
+  importError: string;
   papers: PaperResult;
 }
 
@@ -112,18 +114,20 @@ export default class TodoistInboxPlugin extends Plugin {
     if (!this.settings.autoImport || !token || this.running || !due) return;
     try {
       const result = await this.run(token);
-      this.lastAutoError = "";
-      const { notes, papers } = result;
+      const { notes, importError, papers } = result;
+      // Being offline would otherwise raise the same notice at every interval.
+      const isNewImportError = importError !== "" && importError !== this.lastAutoError;
+      this.lastAutoError = importError;
       // Waiting for Calibre to be closed is worth saying once, not at every interval.
       const paperError = papers.errors.join(" ");
       const isNewError = paperError !== "" && paperError !== this.lastPaperError;
       this.lastPaperError = paperError;
-      if (notes.created + papers.saved + papers.addedToCalibre + papers.unavailable > 0 || isNewError) {
+      const progress = (notes?.created ?? 0) + papers.saved + papers.addedToCalibre + papers.unavailable;
+      if (progress > 0 || isNewError || isNewImportError) {
         new Notice(`Todoist Inbox: ${describe(result, isNewError)}`);
       }
     } catch (error) {
       console.error("Todoist Inbox: import failed", error);
-      // Being offline would otherwise raise the same notice at every interval.
       const message = errorMessage(error);
       if (message !== this.lastAutoError) new Notice(`Todoist Inbox: ${message}`);
       this.lastAutoError = message;
@@ -134,33 +138,46 @@ export default class TodoistInboxPlugin extends Plugin {
     this.running = true;
     this.lastRun = Date.now();
     try {
-      const notes = await importInbox({
-        get: httpGet,
-        token,
-        isProcessed: (id) => this.processed.has(id),
-        markProcessed: async (id) => {
-          this.processed.add(id);
-          this.failedLookups.delete(id);
-          await this.saveState();
-        },
-        countFailedLookup: async (id) => {
-          const count = (this.failedLookups.get(id) ?? 0) + 1;
-          this.failedLookups.set(id, count);
-          await this.saveState();
-          return count;
-        },
-        findExisting: () => this.findExisting(),
-        readTemplate: () => this.readTemplate(),
-        createNote: (name, content) => this.createNote(name, content),
-        queuePaper: async (job) => {
-          if (this.settings.pdfLocation !== "off") await this.queuePaper(job);
-        },
-        formatDate: (format) => now().format(format),
-      });
-      return { notes, papers: await this.exportPapers() };
+      let notes: ImportResult | null = null;
+      let importError = "";
+      try {
+        notes = await this.importNotes(token);
+      } catch (error) {
+        console.error("Todoist Inbox: could not read the Inbox", error);
+        importError = errorMessage(error);
+      }
+      // Without Todoist, saved PDFs can still go to Calibre. Downloads wait, as this computer may be offline
+      // and a paper is given up after a few failed ones.
+      return { notes, importError, papers: await this.exportPapers(notes === null) };
     } finally {
       this.running = false;
     }
+  }
+
+  private importNotes(token: string): Promise<ImportResult> {
+    return importInbox({
+      get: httpGet,
+      token,
+      isProcessed: (id) => this.processed.has(id),
+      markProcessed: async (id) => {
+        this.processed.add(id);
+        this.failedLookups.delete(id);
+        await this.saveState();
+      },
+      countFailedLookup: async (id) => {
+        const count = (this.failedLookups.get(id) ?? 0) + 1;
+        this.failedLookups.set(id, count);
+        await this.saveState();
+        return count;
+      },
+      findExisting: () => this.findExisting(),
+      readTemplate: () => this.readTemplate(),
+      createNote: (name, content) => this.createNote(name, content),
+      queuePaper: async (job) => {
+        if (this.settings.pdfLocation !== "off") await this.queuePaper(job);
+      },
+      formatDate: (format) => now().format(format),
+    });
   }
 
   private async savePaperOf(file: TFile, url: string): Promise<void> {
@@ -190,10 +207,11 @@ export default class TodoistInboxPlugin extends Plugin {
     await this.saveState();
   }
 
-  private async exportPapers(): Promise<PaperResult> {
+  private async exportPapers(savedOnly = false): Promise<PaperResult> {
     const { pdfLocation, pdfOtherFolder, pdfFolder, addToCalibre, calibredbPath } = this.settings;
     // With saving turned off, papers already queued stay queued.
-    return exportPapers(pdfLocation !== "off" ? [...this.papers] : [], {
+    const jobs = this.papers.filter((job) => pdfLocation !== "off" && (!savedOnly || job.pdfPath));
+    return exportPapers(jobs, {
       get: httpGetWithin(DOWNLOAD_TIMEOUT_MS),
       findBaseFolder: () => findBaseFolder(pdfLocation, pdfOtherFolder),
       savePdf: (base, name, body) => saveFile(base, pdfFolder, name, body),
@@ -271,8 +289,9 @@ const httpGetWithin = (timeoutMs: number): HttpGet => async (url, headers) => {
 };
 const httpGet = httpGetWithin(REQUEST_TIMEOUT_MS);
 
-function describe({ notes, papers }: RunResult, withErrors: boolean): string {
-  return [describeNotes(notes), describePapers(papers, withErrors)].filter(Boolean).join(", ");
+function describe({ notes, importError, papers }: RunResult, withErrors: boolean): string {
+  const done = [notes && describeNotes(notes), describePapers(papers, withErrors)].filter(Boolean).join(", ");
+  return [importError, done].filter(Boolean).join(" ");
 }
 
 function describePapers({ saved, addedToCalibre, waiting, unavailable, errors }: PaperResult, withErrors: boolean): string {

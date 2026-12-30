@@ -114,7 +114,7 @@ export async function downloadPdf(get: HttpGet, rawUrl: string): Promise<ArrayBu
   if (!arxiv && /html/i.test(response.contentType)) {
     const page = new DOMParser().parseFromString(decodeText(response), "text/html");
     const link = page.querySelector('meta[name="citation_pdf_url"]')?.getAttribute("content")?.trim();
-    const target = link ? resolveHttp(link, rawUrl) : null;
+    const target = link ? resolveHttp(link, pageAddress(page, rawUrl)) : null;
     if (target) {
       const { body } = await getOk(get, target);
       if (isPdf(body)) return body;
@@ -122,6 +122,20 @@ export async function downloadPdf(get: HttpGet, rawUrl: string): Promise<ArrayBu
   }
   // Paywalls and bot checks answer with a page instead of the file.
   throw new LookupError("No PDF behind this link", false);
+}
+
+/**
+ * The address of a page as the page itself gives it. Obsidian does not tell where a redirect, such as a DOI
+ * link, ended up, and a relative link only works from there.
+ */
+function pageAddress(page: Document, requested: string): string {
+  const addresses = [
+    page.querySelector("base[href]")?.getAttribute("href"),
+    page.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+    page.querySelector('meta[name="citation_abstract_html_url"]')?.getAttribute("content"),
+    page.querySelector('meta[property="og:url"]')?.getAttribute("content"),
+  ];
+  return addresses.map((address) => address?.trim() ?? "").find((address) => /^https?:\/\//i.test(address)) ?? requested;
 }
 
 function resolveHttp(link: string, base: string): string | null {

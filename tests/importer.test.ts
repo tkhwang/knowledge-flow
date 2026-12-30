@@ -58,6 +58,14 @@ it("queues papers and PDF links, but not other pages", async () => {
   ]);
 });
 
+it("queues a page that names its PDF but has no citation title", async () => {
+  const page = '<title>Our paper</title><meta name="citation_pdf_url" content="/x.pdf">';
+  const { deps, papers } = setup([task("1", "https://lab.org/paper")]);
+  const { get } = deps;
+  await importInbox({ ...deps, get: async (url) => (url === "https://lab.org/paper" ? reply(page) : get(url)) });
+  expect(papers).toEqual([{ url: "https://lab.org/paper", title: "Our paper", author: "" }]);
+});
+
 it("does not recreate a note on the next run, even if it was deleted", async () => {
   const { deps, notes } = setup([task("2", "https://blog.com/a")]);
   await importInbox(deps);
