@@ -1,0 +1,10 @@
+{
+  "id": "todoist-inbox",
+  "name": "Todoist Inbox",
+  "version": "0.1.0",
+  "minAppVersion": "1.11.4",
+  "description": "Turns links captured in your Todoist Inbox into notes. One-way and read-only: Todoist is never changed.",
+  "author": "tkhwang",
+  "authorUrl": "https://github.com/tkhwang",
+  "isDesktopOnly": true
+}

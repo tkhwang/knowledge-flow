@@ -1,0 +1,24 @@
+{
+  "name": "obsidian-todoist-inbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-way import of links from the Todoist Inbox into Obsidian notes.",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "local": "node scripts/local.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "pnpm typecheck && node esbuild.config.mjs production"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1",
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
