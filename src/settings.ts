@@ -1,4 +1,5 @@
 import { type App, PluginSettingTab, SecretComponent, Setting } from "obsidian";
+import { findBaseFolder, type PdfLocation } from "./desktop";
 import type TodoistInboxPlugin from "./main";
 
 export interface TodoistInboxSettings {
@@ -8,14 +9,26 @@ export interface TodoistInboxSettings {
   templatePath: string;
   autoImport: boolean;
   intervalMinutes: number;
+  pdfLocation: PdfLocation;
+  /** The base folder when the location is "other". */
+  pdfOtherFolder: string;
+  /** The folder inside the location, the same for every location. */
+  pdfFolder: string;
+  addToCalibre: boolean;
+  calibredbPath: string;
 }
 
 export const DEFAULT_SETTINGS: TodoistInboxSettings = {
   tokenSecret: "",
-  folder: "Todoist Inbox",
+  folder: "+",
   templatePath: "",
   autoImport: true,
   intervalMinutes: 5,
+  pdfLocation: "dropbox",
+  pdfOtherFolder: "",
+  pdfFolder: "Papers",
+  addToCalibre: false,
+  calibredbPath: "/Applications/calibre.app/Contents/MacOS/calibredb",
 };
 
 export class TodoistInboxSettingTab extends PluginSettingTab {
@@ -86,5 +99,85 @@ export class TodoistInboxSettingTab extends PluginSettingTab {
         await plugin.saveState();
       });
     });
+
+    new Setting(containerEl).setName("Papers").setHeading();
+
+    const location = new Setting(containerEl)
+      .setName("PDF location")
+      .setDesc("PDFs of new papers are saved here.")
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOptions({
+            off: "Do not save PDFs",
+            dropbox: "Dropbox",
+            icloud: "iCloud Drive",
+            gdrive: "Google Drive",
+            other: "Other folder",
+          } satisfies Record<PdfLocation, string>)
+          .setValue(settings.pdfLocation)
+          .onChange(async (value) => {
+            settings.pdfLocation = value as PdfLocation;
+            await plugin.saveState();
+            this.display();
+          }),
+      );
+    // Says at once whether the service is there, rather than at the next paper.
+    if (settings.pdfLocation !== "off" && settings.pdfLocation !== "other") {
+      // A Setting has a then() method, so a callback that returned it would make the promise wait on it forever
+      // and freeze Obsidian. Hence the braces.
+      void findBaseFolder(settings.pdfLocation, "").then(
+        (folder) => {
+          location.setDesc(folder);
+        },
+        (error: Error) => {
+          location.setDesc(error.message);
+        },
+      );
+    }
+
+    if (settings.pdfLocation === "other") {
+      new Setting(containerEl)
+        .setName("Base folder")
+        .setDesc("An existing folder, as a full path or starting with ~.")
+        .addText((text) =>
+          text.setPlaceholder("~/Documents").setValue(settings.pdfOtherFolder).onChange(async (value) => {
+            settings.pdfOtherFolder = value.trim();
+            await plugin.saveState();
+          }),
+        );
+    }
+
+    new Setting(containerEl)
+      .setName("PDF folder")
+      .setDesc("The folder inside the location above. It stays the same when you change the location, and is created if needed.")
+      .addText((text) =>
+        text.setPlaceholder(DEFAULT_SETTINGS.pdfFolder).setValue(settings.pdfFolder).onChange(async (value) => {
+          settings.pdfFolder = value.trim() || DEFAULT_SETTINGS.pdfFolder;
+          await plugin.saveState();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("Add to Calibre")
+      .setDesc("Also adds each saved PDF to your Calibre library. While Calibre is open, papers wait until it is closed.")
+      .addToggle((toggle) =>
+        toggle.setValue(settings.addToCalibre).onChange(async (value) => {
+          settings.addToCalibre = value;
+          await plugin.saveState();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName("Path to calibredb")
+      .setDesc("The command line tool that comes with Calibre.")
+      .addText((text) =>
+        text
+          .setPlaceholder(DEFAULT_SETTINGS.calibredbPath)
+          .setValue(settings.calibredbPath)
+          .onChange(async (value) => {
+            settings.calibredbPath = value.trim() || DEFAULT_SETTINGS.calibredbPath;
+            await plugin.saveState();
+          }),
+      );
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { importInbox, type ImportDependencies } from "../src/importer";
 import { DEFAULT_TEMPLATE } from "../src/note";
+import type { PaperJob } from "../src/papers";
 import { fakeHttp, json, reply } from "./helpers";
 
 const task = (id: string, content: string, description = "") => ({ id, content, description });
@@ -12,6 +13,7 @@ function setup(tasks: unknown[], overrides: Partial<ImportDependencies> = {}) {
     "https://blog.com/": reply("<title>Post</title>"),
   });
   const notes: { name: string; content: string }[] = [];
+  const papers: PaperJob[] = [];
   const processed = new Set<string>();
   const lookups = new Map<string, number>();
   const deps: ImportDependencies = {
@@ -26,10 +28,11 @@ function setup(tasks: unknown[], overrides: Partial<ImportDependencies> = {}) {
     findExisting: async () => ({ taskIds: new Set(), urlKeys: new Set() }),
     readTemplate: async () => DEFAULT_TEMPLATE,
     createNote: async (name, content) => void notes.push({ name, content }),
+    queuePaper: async (job) => void papers.push(job),
     formatDate: () => "2026-01-01",
     ...overrides,
   };
-  return { deps, notes, processed, calls: http.calls };
+  return { deps, notes, papers, processed, calls: http.calls };
 }
 
 it("imports only Inbox tasks that have a link", async () => {
@@ -40,6 +43,27 @@ it("imports only Inbox tasks that have a link", async () => {
   expect(notes[0]?.content).toContain("## Todoist memo\n\n꼭 읽기");
   expect([...processed]).toEqual(["2"]);
   expect(calls[1]).toContain("project_id=INBOX");
+});
+
+it("queues papers and PDF links, but not other pages", async () => {
+  const { deps, papers } = setup([
+    task("1", "https://blog.com/a"),
+    task("2", "[Some paper](https://arxiv.org/abs/1706.03762)"),
+    task("3", "[Report](https://lab.org/files/Report.PDF)"),
+  ]);
+  await importInbox(deps);
+  expect(papers).toEqual([
+    { url: "https://arxiv.org/abs/1706.03762", title: "Some paper", author: "" },
+    { url: "https://lab.org/files/Report.PDF", title: "Report", author: "" },
+  ]);
+});
+
+it("queues a page that names its PDF but has no citation title", async () => {
+  const page = '<title>Our paper</title><meta name="citation_pdf_url" content="/x.pdf">';
+  const { deps, papers } = setup([task("1", "https://lab.org/paper")]);
+  const { get } = deps;
+  await importInbox({ ...deps, get: async (url) => (url === "https://lab.org/paper" ? reply(page) : get(url)) });
+  expect(papers).toEqual([{ url: "https://lab.org/paper", title: "Our paper", author: "" }]);
 });
 
 it("does not recreate a note on the next run, even if it was deleted", async () => {

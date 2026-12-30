@@ -13,7 +13,7 @@ export interface Metadata {
   temporaryFailure: boolean;
 }
 
-class LookupError extends Error {
+export class LookupError extends Error {
   constructor(
     message: string,
     readonly temporary: boolean,
@@ -58,7 +58,7 @@ export async function fetchMetadata(get: HttpGet, rawUrl: string): Promise<Metad
   }
 }
 
-async function getOk(get: HttpGet, url: string): Promise<HttpResponse> {
+export async function getOk(get: HttpGet, url: string): Promise<HttpResponse> {
   let response: HttpResponse;
   try {
     response = await get(url);
@@ -116,7 +116,7 @@ async function fromPage(get: HttpGet, url: URL): Promise<Partial<Metadata>> {
     title,
     pageTitles,
     author: joinAuthors(citationTitle ? meta("citation_author") : meta("author").slice(0, 1)),
-    ...(citationTitle ? { kind: "paper" as const } : {}),
+    ...(citationTitle || meta("citation_pdf_url").length > 0 ? { kind: "paper" as const } : {}),
   };
 }
 

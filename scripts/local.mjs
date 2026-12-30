@@ -35,12 +35,12 @@ console.log("If the vault is open in Obsidian, run the command \"Reload app with
 
 function prepareTestVault() {
   if (values.reset) {
-    // "+" was the default folder before; test vaults from then still have it in their settings.
-    for (const folder of ["Todoist Inbox", "+"]) rmSync(join(vault, folder), { recursive: true, force: true });
+    // "Todoist Inbox" was the default folder for a while; test vaults from then still have it in their settings.
+    for (const folder of ["+", "Todoist Inbox"]) rmSync(join(vault, folder), { recursive: true, force: true });
     const dataPath = join(pluginDir, "data.json");
     if (existsSync(dataPath)) {
       const data = JSON.parse(readFileSync(dataPath, "utf8"));
-      writeFileSync(dataPath, JSON.stringify({ ...data, processedTaskIds: [], failedLookups: {} }, null, 2));
+      writeFileSync(dataPath, JSON.stringify({ ...data, processedTaskIds: [], failedLookups: {}, papers: [] }, null, 2));
     }
   }
   mkdirSync(join(vault, "Templates"), { recursive: true });

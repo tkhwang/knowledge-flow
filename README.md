@@ -25,6 +25,21 @@ The plugin runs inside Obsidian: once when it opens, then every 5 minutes, or wi
 **Todoist Inbox: Import now**. Nothing runs while Obsidian is closed. It is desktop only; enable it on
 one computer to avoid duplicates in a synced vault.
 
+## Papers
+
+The PDF of each new paper is saved as well, by default in `Papers` in your Dropbox. Choose another
+**PDF location** (iCloud Drive, Google Drive or any folder) or turn it off in the settings. The **PDF folder**
+is the folder inside the location. It stays the same when you change the
+location; PDFs already saved are not moved. Cloud folders are found automatically on macOS only.
+This covers arXiv, links that end in `.pdf`, and pages that name their PDF in a `citation_pdf_url` tag. Papers
+without a freely available PDF still get their note.
+
+With **Add to Calibre** on, each saved PDF is also added to your Calibre library with its title, authors and
+the tag `paper`. Calibre does not allow this while it is open, so papers wait until it is closed.
+
+Only papers imported while a location is set are saved. For an earlier one, open its note and run
+**Todoist Inbox: Save the paper of the current note**.
+
 ## Install
 
 Requires Obsidian 1.11.4 or later.
@@ -42,10 +57,14 @@ the plugin settings.
 | Setting | Default |
 |---|---|
 | Todoist API token | none; kept in Obsidian's secret storage, not in the vault |
-| Note folder | `Todoist Inbox` |
+| Note folder | `+` |
 | Template | none; a built-in one is used |
 | Import automatically | on |
 | Interval in minutes | 5 |
+| PDF location | Dropbox |
+| PDF folder | `Papers`, inside the location |
+| Add to Calibre | off |
+| Path to calibredb | `/Applications/calibre.app/Contents/MacOS/calibredb` |
 
 Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{date:YYYY-MM-DD}}`. The
 `author`, `url`, `kind` and `todoist_id` properties are filled in, or added if the template lacks them.
@@ -53,7 +72,7 @@ Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{dat
 ## Network use
 
 The plugin contacts the Todoist API, and each captured link to read its title (through the arXiv API
-or YouTube oEmbed for those sites). The token is sent only to Todoist.
+or YouTube oEmbed for those sites). Unless saving PDFs is turned off, it also downloads the PDF of each paper. The token is sent only to Todoist.
 
 ## Development
 
