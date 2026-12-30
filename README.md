@@ -1,97 +1,98 @@
+**English** | [한국어](README.ko.md)
+
+<p align="center">
+  <img src="./assets/readme/workflow.svg" width="100%" alt="todo goes from Todoist to an Obsidian note; paper goes to an Obsidian note and a PDF, which can be used in Calibre and Notability">
+</p>
+
 # Todoist Inbox
 
-An Obsidian plugin that turns links captured in your Todoist Inbox into notes.
+## TL;DR
 
-Share a paper, video or blog post to Todoist from your phone or Mac. The next time Obsidian is open,
-the plugin creates one note per link in your inbox folder, ready to be filled in as you study.
+**An Obsidian plugin that turns links saved in your Todoist Inbox into notes.**
 
-## Behaviour
+- **todo** (links to videos, blog posts and GitHub repositories): Todoist → Obsidian note
+- **paper** (links to papers): Todoist → Obsidian note + PDF download → Calibre, Notability
 
-- **One-way and read-only.** Todoist is only ever read. Completing, editing or deleting tasks there is up
-  to you and never affects a note.
-- **Inbox only.** Other projects are not read. Tasks without a link are ignored.
-- **One note per task, created once.** Notes are never overwritten. A note you move, rename or delete is
-  not created again. A link that is already in the vault (`url` property) is skipped.
-- **Metadata.** Title and author come from arXiv, YouTube or the page itself. `kind` is set to `paper`,
-  `video`, `repo` or `article`. A GitHub repository is titled `owner/name`, with its description below. If the page cannot be read, the text of the task becomes the title.
-- **Retries.** If a page is temporarily unreachable, its task is left for the next import. After three
-  failed attempts the note is created anyway.
-- **Memo.** Text you add to the task is kept under `## Todoist memo`.
+Share a link to Todoist from your phone or Mac. While Obsidian is open, the plugin creates one note per link and fills in its title, author and kind. Tasks without a link are not imported.
 
-If a task has several links, the first one becomes the note and the others go into the memo. A task that
-is completed or moved out of the Inbox before Obsidian picks it up is not imported.
-
-The plugin runs inside Obsidian: once when it opens, then every 5 minutes, or with the command
-**Todoist Inbox: Import now**. Nothing runs while Obsidian is closed. It is desktop only; enable it on
-one computer to avoid duplicates in a synced vault.
-
-## Papers
-
-The PDF of each new paper is saved as well, by default in `Papers` in your Dropbox. Choose another
-**PDF location** (iCloud Drive, Google Drive or any folder) or turn it off in the settings. The **PDF folder**
-is the folder inside the location. It stays the same when you change the
-location; PDFs already saved are not moved. Cloud folders are found automatically on macOS only.
-This covers arXiv, links that end in `.pdf`, and pages that name their PDF in a `citation_pdf_url` tag. Papers
-without a freely available PDF still get their note.
-
-With **Add to Calibre** on, each saved PDF is also added to your Calibre library with its title, authors and
-the tag `paper`. Calibre does not allow this while it is open, so papers wait until it is closed.
-
-Only papers imported while a location is set are saved. For an earlier one, open its note and run
-**Todoist Inbox: Save the paper of the current note**.
+Todoist is only ever read. The plugin never completes, edits or deletes a task.
 
 ## Install
 
-Requires Obsidian 1.11.4 or later.
+Requires Obsidian 1.11.4 or later (desktop) and [pnpm](https://pnpm.io).
 
 ```sh
+git clone https://github.com/tkhwang/obsidian-todoist-inbox.git
+cd obsidian-todoist-inbox
 pnpm install
-pnpm local <vault>
+pnpm local <path to your vault>
 ```
 
-Enable **Todoist Inbox** under Settings → Community plugins, then choose or add your Todoist API token in
-the plugin settings.
+1. In Obsidian, enable **Todoist Inbox** under Settings → Community plugins.
+2. Choose or add your Todoist API token in the plugin settings. You can find it in Todoist under Settings → Integrations → Developer.
+3. Save a link to your Todoist Inbox and run the command **Todoist Inbox: Import now**.
+
+After that, the plugin imports once when Obsidian opens and then every 5 minutes. If you sync your vault, enable it on one computer only to avoid duplicate notes.
+
+## What the notes contain
+
+| Link | `kind` | Filled in for you |
+|---|---|---|
+| Papers, such as arXiv | `paper` | Title and authors; the PDF is saved too |
+| Videos, such as YouTube | `video` | Title and channel name |
+| GitHub repositories | `repo` | `owner/name` and the repository description |
+| Other pages | `article` | Title, and the author if the page names one |
+
+- **Inbox only.** Other projects and tasks without a link are ignored. A task that is completed or moved out of the Inbox before the import is not imported either.
+- **Created once.** Notes are never overwritten. A note you move, rename or delete is not created again, and a link already in the vault (`url` property) is skipped.
+- **Your text is kept.** Text you add to the task goes under `## Todoist memo`. If a task has several links, the first becomes the note and the others go into the memo.
+- **Failures are retried.** If a page is temporarily unreachable, the plugin tries again at the next import. After three failed attempts, it creates the note with the text of the task as its title.
+
+## Paper PDFs
+
+The PDF of each new paper is saved to the `Papers` folder in your Dropbox by default. In the settings you can switch to iCloud Drive, Google Drive or any other folder, or turn this off. PDFs already saved are not moved when you change the location. Cloud folders are found automatically on macOS only.
+
+- **Supported links**: arXiv, links that end in `.pdf`, and pages that name their PDF in a `citation_pdf_url` tag. Papers without a free PDF still get a note.
+- **Earlier papers**: only papers imported while a PDF location is set are saved automatically. For an earlier one, open its note and run **Todoist Inbox: Save the paper of the current note**.
+- **Calibre**: with **Add to Calibre** on, each saved PDF is added to your Calibre library with its title, authors and the tag `paper`. While Calibre is open, papers wait until it is closed.
+- **Notability**: there is no automatic integration. Import the PDF into Notability yourself from the cloud folder it was saved to.
 
 ## Settings
 
 | Setting | Default |
 |---|---|
-| Todoist API token | none; kept in Obsidian's secret storage, not in the vault |
+| Todoist API token | none |
 | Note folder | `+` |
-| Template | none; a built-in one is used |
+| Template | none (a built-in one is used) |
 | Import automatically | on |
 | Interval in minutes | 5 |
 | PDF location | Dropbox |
-| PDF folder | `Papers`, inside the location |
+| PDF folder | `Papers` (inside the PDF location) |
 | Add to Calibre | off |
 | Path to calibredb | `/Applications/calibre.app/Contents/MacOS/calibredb` |
 
-Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{date:YYYY-MM-DD}}`. The
-`author`, `url`, `kind` and `todoist_id` properties are filled in, or added if the template lacks them.
+Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{date:YYYY-MM-DD}}`. The `author`, `url`, `kind` and `todoist_id` properties are filled in, or added if the template lacks them.
 
-## Network use
+## Network use and privacy
 
-The plugin contacts the Todoist API, and each captured link to read its title (through the arXiv API
-or YouTube oEmbed for those sites). Unless saving PDFs is turned off, it also downloads the PDF of each paper. The token is sent only to Todoist.
+- The API token is kept in Obsidian's secret storage, not in the vault, and is sent only to Todoist.
+- The plugin contacts the Todoist API and the links you save. It reads arXiv details through the arXiv API and YouTube details through oEmbed.
+- Unless saving PDFs is turned off, it also downloads the PDF of each paper.
 
-## Development
+<details>
+<summary><b>Development</b></summary>
 
 ```sh
-pnpm dev    # rebuild on change
+pnpm dev            # rebuild on change
 pnpm test
-pnpm build  # type check and production bundle
-```
-
-### Trying it out
-
-```sh
+pnpm build          # type check and production bundle
 pnpm local          # build and install into ./test-vault, created on first use
 pnpm local --reset  # also delete the imported notes, so the same tasks are imported again
 ```
 
-The first time, choose "Open folder as vault" in Obsidian, select `test-vault`, trust the plugin and set
-the API token in its settings. After each later build, run the command "Reload app without saving".
-`test-vault` is ignored by git.
+The first time, choose "Open folder as vault" in Obsidian, select `test-vault`, trust the plugin and set the API token in its settings. After each later build, run the command "Reload app without saving". `test-vault` is ignored by git.
+
+</details>
 
 ## Licence
 
