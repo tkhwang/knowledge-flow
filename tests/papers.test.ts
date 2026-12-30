@@ -12,7 +12,7 @@ function setup(overrides: Partial<PaperDependencies> = {}) {
   const removed: PaperJob[] = [];
   const deps: PaperDependencies = {
     get: http.get,
-    findBaseFolder: async () => "/papers",
+    prepareFolder: async () => "/papers",
     savePdf: async (_, name) => (saved.push(name), `/papers/${name}`),
     pdfExists: async () => true,
     addToCalibre: async (_, path) => void inCalibre.push(path),
@@ -63,7 +63,7 @@ it("downloads again when the saved PDF is gone", async () => {
 
 it("keeps a paper whose folder is missing, without downloading it", async () => {
   const { deps, removed, calls } = setup({
-    findBaseFolder: async () => {
+    prepareFolder: async () => {
       throw new Error("no folder");
     },
   });

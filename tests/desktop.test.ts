@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, it } from "vitest";
-import { expandHome, findBaseFolder, runCalibre, saveFile } from "../src/desktop";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expandHome, findBaseFolder, prepareFolder, runCalibre, saveFile } from "../src/desktop";
 
 const bytes = (text: string): ArrayBuffer => new Uint8Array(new TextEncoder().encode(text)).buffer;
 
@@ -11,20 +11,41 @@ let root = "";
 beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), "todoist-inbox-"))));
 afterEach(() => rm(root, { recursive: true }));
 
-it("creates the folder, reuses the same file and never overwrites another", async () => {
-  const folder = join(root, "Research", "Papers");
-  const save = (text: string) => saveFile(root, "Research/Papers", "v1.5.pdf", bytes(text));
+it("reuses the same file and never overwrites another", async () => {
+  const folder = root;
+  const save = (text: string) => saveFile(folder, "v1.5.pdf", bytes(text));
   expect(await save("a")).toBe(join(folder, "v1.5.pdf"));
   expect(await save("a")).toBe(join(folder, "v1.5.pdf"));
   expect(await save("b")).toBe(join(folder, "v1.5 2.pdf"));
   expect(await readdir(folder)).toHaveLength(2);
 });
 
-it("keeps the folder inside the base folder", async () => {
+it("leaves no incomplete file behind, and keeps the files that were there", async () => {
+  await writeFile(join(root, "a.pdf"), "other");
+  const probe = await open(join(root, "a.pdf"));
+  const handle = Object.getPrototypeOf(probe) as typeof probe;
+  await probe.close();
+  vi.spyOn(handle, "writeFile").mockImplementationOnce(async function (this: typeof probe) {
+    await this.write("par");
+    throw new Error("disk full");
+  });
+  await expect(saveFile(root, "a.pdf", bytes("whole"))).rejects.toThrow("disk full");
+  expect(await readdir(root)).toEqual(["a.pdf"]);
+  expect(await readFile(join(root, "a.pdf"), "utf8")).toBe("other");
+  expect(await saveFile(root, "a.pdf", bytes("whole"))).toBe(join(root, "a 2.pdf"));
+});
+
+it("prepares a folder inside the base folder, or says why it cannot be used", async () => {
   for (const folder of ["../Papers", "a/../../b", "~/Papers"]) {
-    await expect(saveFile(root, folder, "a.pdf", bytes("a"))).rejects.toThrow(/inside the chosen location/);
+    await expect(prepareFolder(root, folder)).rejects.toThrow(/inside the chosen location/);
   }
-  expect(await saveFile(root, "/Papers", "a.pdf", bytes("a"))).toBe(join(root, "Papers", "a.pdf"));
+  expect(await prepareFolder(root, "/Research/Papers")).toBe(join(root, "Research", "Papers"));
+  expect(await prepareFolder(root, "Research/Papers")).toBe(join(root, "Research", "Papers"));
+  await writeFile(join(root, "file"), "");
+  await expect(prepareFolder(root, "file")).rejects.toThrow();
+  await chmod(join(root, "Research"), 0o500);
+  await expect(prepareFolder(root, "Research")).rejects.toThrow(/EACCES/);
+  await chmod(join(root, "Research"), 0o700);
 });
 
 it("finds the folder of each cloud service", async () => {

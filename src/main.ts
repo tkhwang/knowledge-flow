@@ -9,7 +9,7 @@ import {
   TFile,
   type RequestUrlResponse,
 } from "obsidian";
-import { fileExists, findBaseFolder, runCalibre, saveFile } from "./desktop";
+import { fileExists, findBaseFolder, prepareFolder, runCalibre, saveFile } from "./desktop";
 import type { HttpGet } from "./http";
 import { importInbox, type ExistingNotes, type ImportResult } from "./importer";
 import { urlKey } from "./links";
@@ -186,7 +186,12 @@ export default class TodoistInboxPlugin extends Plugin {
       return;
     }
     const author: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.author;
-    await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" });
+    try {
+      await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" });
+    } catch (error) {
+      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      return;
+    }
     if (this.running) {
       new Notice("Todoist Inbox: an import is running; the paper is saved with the next one.");
       return;
@@ -213,8 +218,8 @@ export default class TodoistInboxPlugin extends Plugin {
     const jobs = this.papers.filter((job) => pdfLocation !== "off" && (!savedOnly || job.pdfPath));
     return exportPapers(jobs, {
       get: httpGetWithin(DOWNLOAD_TIMEOUT_MS),
-      findBaseFolder: () => findBaseFolder(pdfLocation, pdfOtherFolder),
-      savePdf: (base, name, body) => saveFile(base, pdfFolder, name, body),
+      prepareFolder: async () => prepareFolder(await findBaseFolder(pdfLocation, pdfOtherFolder), pdfFolder),
+      savePdf: saveFile,
       pdfExists: fileExists,
       addToCalibre: addToCalibre ? (job, path) => runCalibre(calibredbPath, calibreArguments(job, path)) : null,
       update: () => this.saveState(),

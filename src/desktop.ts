@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { access, constants, mkdir, open, readdir, readFile, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, parse } from "node:path";
 
@@ -67,23 +67,40 @@ export async function fileExists(path: string): Promise<boolean> {
   }
 }
 
-/**
- * Saves a file in a folder inside an existing base folder, under a free name.
- * A file with the same content is reused rather than copied.
- */
-export async function saveFile(base: string, folder: string, fileName: string, body: ArrayBuffer): Promise<string> {
+/** Creates a folder inside an existing base folder if needed, and checks that files can be saved there. */
+export async function prepareFolder(base: string, folder: string): Promise<string> {
   if (/^~|(^|[\\/])\.\.([\\/]|$)/.test(folder)) {
     throw new Error(`The PDF folder must be inside the chosen location: ${folder}`);
   }
   const target = join(base, folder);
   await mkdir(target, { recursive: true });
+  await access(target, constants.W_OK | constants.X_OK);
+  return target;
+}
 
+/** Creates a file and never overwrites one. A file that could not be written in full is removed again. */
+async function writeNewFile(path: string, bytes: Uint8Array): Promise<void> {
+  const file = await open(path, "wx");
+  try {
+    try {
+      await file.writeFile(bytes);
+    } finally {
+      await file.close();
+    }
+  } catch (error) {
+    await rm(path, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+/** Saves a file under a free name. A file with the same content is reused rather than copied. */
+export async function saveFile(folder: string, fileName: string, body: ArrayBuffer): Promise<string> {
   const bytes = new Uint8Array(body);
   const { name, ext } = parse(fileName);
   for (let n = 1; ; n++) {
-    const path = join(target, n === 1 ? fileName : `${name} ${n}${ext}`);
+    const path = join(folder, n === 1 ? fileName : `${name} ${n}${ext}`);
     try {
-      await writeFile(path, bytes, { flag: "wx" });
+      await writeNewFile(path, bytes);
       return path;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;

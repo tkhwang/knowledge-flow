@@ -18,10 +18,10 @@ export interface PaperJob {
 
 export interface PaperDependencies {
   get: HttpGet;
-  /** Finds the folder PDFs go into. Asked before a download, so that a missing one does not repeat it. */
-  findBaseFolder(): Promise<string>;
+  /** Makes the folder PDFs go into ready. Done before a download, so that a bad folder does not repeat it. */
+  prepareFolder(): Promise<string>;
   /** Saves a PDF without overwriting another file and returns its path. */
-  savePdf(baseFolder: string, fileName: string, body: ArrayBuffer): Promise<string>;
+  savePdf(folder: string, fileName: string, body: ArrayBuffer): Promise<string>;
   pdfExists(path: string): Promise<boolean>;
   /** Null when Calibre is turned off. */
   addToCalibre: ((job: PaperJob, pdfPath: string) => Promise<void>) | null;
@@ -57,9 +57,9 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
   for (const job of jobs) {
     let path = job.pdfPath;
     if (!path || !(await deps.pdfExists(path))) {
-      let baseFolder: string;
+      let folder: string;
       try {
-        baseFolder = await deps.findBaseFolder();
+        folder = await deps.prepareFolder();
       } catch (error) {
         wait(error);
         continue;
@@ -80,7 +80,7 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
         continue;
       }
       try {
-        path = await deps.savePdf(baseFolder, `${toFileName(job.title)}.pdf`, pdf);
+        path = await deps.savePdf(folder, `${toFileName(job.title)}.pdf`, pdf);
       } catch (error) {
         wait(error);
         continue;
