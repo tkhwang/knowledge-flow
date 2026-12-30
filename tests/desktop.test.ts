@@ -8,7 +8,7 @@ import { expandHome, findBaseFolder, openInNotability, prepareFolder, runCalibre
 const bytes = (text: string): ArrayBuffer => new Uint8Array(new TextEncoder().encode(text)).buffer;
 
 let root = "";
-beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), "todoist-inbox-"))));
+beforeEach(async () => void (root = await mkdtemp(join(tmpdir(), "knowledge-flow-"))));
 afterEach(() => rm(root, { recursive: true }));
 
 it("reuses the same file and never overwrites another", async () => {

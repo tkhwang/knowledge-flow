@@ -4,11 +4,11 @@
   <img src="./assets/readme/workflow.svg" width="100%" alt="todo goes from Todoist to an Obsidian note; paper goes to an Obsidian note and a PDF, which can be used in Calibre and Notability">
 </p>
 
-# Todoist Inbox
+# Knowledge Flow
 
 ## TL;DR
 
-**An Obsidian plugin that turns links saved in your Todoist Inbox into notes.**
+**A personal knowledge workflow: save a link once, and it ends up where you read and think.** Today it is an Obsidian plugin that takes links from your Todoist Inbox.
 
 - **todo** (links to videos, blog posts and GitHub repositories): Todoist → Obsidian note
 - **paper** (links to papers): Todoist → Obsidian note + PDF download → Calibre, Notability
@@ -22,17 +22,25 @@ Todoist is only ever read. The plugin never completes, edits or deletes a task.
 Requires Obsidian 1.11.4 or later (desktop) and [pnpm](https://pnpm.io).
 
 ```sh
-git clone https://github.com/tkhwang/obsidian-todoist-inbox.git
-cd obsidian-todoist-inbox
+git clone https://github.com/tkhwang/knowledge-flow.git
+cd knowledge-flow
 pnpm install
 pnpm local <path to your vault>
 ```
 
-1. In Obsidian, enable **Todoist Inbox** under Settings → Community plugins.
+1. In Obsidian, enable **Knowledge Flow** under Settings → Community plugins.
 2. Choose or add your Todoist API token in the plugin settings. You can find it in Todoist under Settings → Integrations → Developer.
-3. Save a link to your Todoist Inbox and run the command **Todoist Inbox: Import now**.
+3. Save a link to your Todoist Inbox and run the command **Knowledge Flow: Import now**.
 
 After that, the plugin imports once when Obsidian opens and then every 5 minutes. If you sync your vault, enable it on one computer only to avoid duplicate notes.
+
+### Upgrading from Todoist Inbox
+
+This plugin used to be called Todoist Inbox (`todoist-inbox`). Its new ID makes it a separate plugin in Obsidian:
+
+1. Turn **Todoist Inbox** off.
+2. Run `pnpm local <path to your vault>`. It copies the settings and import history, so nothing is imported twice.
+3. Reload Obsidian and enable **Knowledge Flow**. Hotkeys have to be assigned again.
 
 ## What the notes contain
 
@@ -53,7 +61,7 @@ After that, the plugin imports once when Obsidian opens and then every 5 minutes
 The PDF of each new paper is saved to the `Papers` folder in your Dropbox by default. In the settings you can switch to iCloud Drive, Google Drive or any other folder, or turn this off. PDFs already saved are not moved when you change the location. Cloud folders are found automatically on macOS only.
 
 - **Supported links**: arXiv, links that end in `.pdf`, and pages that name their PDF in a `citation_pdf_url` tag. Papers without a free PDF still get a note.
-- **Earlier papers**: only papers imported while a PDF location is set are saved automatically. For an earlier one, open its note and run **Todoist Inbox: Save the paper of the current note**.
+- **Earlier papers**: only papers imported while a PDF location is set are saved automatically. For an earlier one, open its note and run **Knowledge Flow: Save the paper of the current note**.
 - **Calibre**: with **Add to Calibre** on, each saved PDF is added to your Calibre library with its title, authors and the tag `paper`. While Calibre is open, papers wait until it is closed.
 - **Notability** (macOS only): with **Open in Notability** on, each saved PDF is opened once in Notability, which comes to the front. Finish the import there if it asks. The plugin cannot tell whether the import was completed; to open a paper again, run **Save the paper of the current note**.
 

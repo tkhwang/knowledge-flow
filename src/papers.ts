@@ -99,7 +99,7 @@ export async function exportPapers(jobs: PaperJob[], deps: PaperDependencies): P
       try {
         pdf = await downloadPdf(deps.get, job.url);
       } catch (error) {
-        console.warn("Todoist Inbox: could not download the PDF", job.url, error);
+        console.warn("Knowledge Flow: could not download the PDF", job.url, error);
         job.failedDownloads = (job.failedDownloads ?? 0) + 1;
         if (error instanceof LookupError && error.temporary && job.failedDownloads < MAX_DOWNLOADS) {
           result.waiting++;

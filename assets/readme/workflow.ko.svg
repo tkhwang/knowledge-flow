@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
-  <title id="title">Todoist Inbox: todo와 paper의 두 가지 흐름</title>
+  <title id="title">Knowledge Flow: todo와 paper의 두 가지 흐름</title>
   <desc id="desc">todo: Todoist의 링크가 Obsidian 노트가 된다. paper: Todoist의 논문 링크가 Obsidian 노트가 되고, PDF도 내려받아 Calibre에 추가하고 Notability에서 열 수 있다.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif; }
@@ -9,8 +9,8 @@
   <rect width="1200" height="690" rx="24" fill="#1D1A26"/>
 
   <g id="title-block">
-    <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Todoist Inbox</text>
-    <text x="60" y="138" font-size="27" fill="#BDB6CC">Todoist에 담은 링크를 Obsidian 노트로</text>
+    <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Knowledge Flow</text>
+    <text x="60" y="138" font-size="27" fill="#BDB6CC">담아둔 링크는 노트로, 논문은 읽는 앱까지</text>
   </g>
 
   <g id="arrows" fill="none" stroke="#A88BFA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">

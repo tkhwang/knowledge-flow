@@ -70,7 +70,7 @@ export async function importInbox(deps: ImportDependencies): Promise<ImportResul
       await deps.markProcessed(task.id);
     } catch (error) {
       result.failed++;
-      console.error("Todoist Inbox: could not import task", task.id, error);
+      console.error("Knowledge Flow: could not import task", task.id, error);
     }
   }
   return result;

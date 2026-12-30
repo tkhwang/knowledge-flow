@@ -1,8 +1,8 @@
 import { type App, PluginSettingTab, SecretComponent, Setting } from "obsidian";
 import { findBaseFolder, type PdfLocation } from "./desktop";
-import type TodoistInboxPlugin from "./main";
+import type KnowledgeFlowPlugin from "./main";
 
-export interface TodoistInboxSettings {
+export interface KnowledgeFlowSettings {
   /** The name of the secret in Obsidian's secret storage, not the token itself. */
   tokenSecret: string;
   folder: string;
@@ -19,7 +19,7 @@ export interface TodoistInboxSettings {
   openInNotability: boolean;
 }
 
-export const DEFAULT_SETTINGS: TodoistInboxSettings = {
+export const DEFAULT_SETTINGS: KnowledgeFlowSettings = {
   tokenSecret: "",
   folder: "+",
   templatePath: "",
@@ -33,10 +33,10 @@ export const DEFAULT_SETTINGS: TodoistInboxSettings = {
   openInNotability: false,
 };
 
-export class TodoistInboxSettingTab extends PluginSettingTab {
+export class KnowledgeFlowSettingTab extends PluginSettingTab {
   constructor(
     app: App,
-    private readonly plugin: TodoistInboxPlugin,
+    private readonly plugin: KnowledgeFlowPlugin,
   ) {
     super(app, plugin);
   }

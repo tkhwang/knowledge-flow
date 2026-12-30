@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
-  <title id="title">Todoist Inbox: the todo and paper flows</title>
+  <title id="title">Knowledge Flow: the todo and paper flows</title>
   <desc id="desc">todo: a link in Todoist becomes an Obsidian note. paper: a paper link in Todoist becomes an Obsidian note, and its PDF is downloaded, to be added to Calibre and opened in Notability.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif; }
@@ -9,8 +9,8 @@
   <rect width="1200" height="690" rx="24" fill="#1D1A26"/>
 
   <g id="title-block">
-    <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Todoist Inbox</text>
-    <text x="60" y="138" font-size="27" fill="#BDB6CC">Links saved in Todoist become Obsidian notes</text>
+    <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Knowledge Flow</text>
+    <text x="60" y="138" font-size="27" fill="#BDB6CC">Saved links become notes, and papers reach your reading apps</text>
   </g>
 
   <g id="arrows" fill="none" stroke="#A88BFA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">

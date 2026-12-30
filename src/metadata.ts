@@ -53,7 +53,7 @@ export async function fetchMetadata(get: HttpGet, rawUrl: string): Promise<Metad
     const pageTitles = page.pageTitles ?? [];
     return { ...empty, pageTitles, description: repoDescription(pageTitles) };
   } catch (error) {
-    console.warn("Todoist Inbox: could not read link metadata", rawUrl, error);
+    console.warn("Knowledge Flow: could not read link metadata", rawUrl, error);
     return { ...empty, temporaryFailure: error instanceof LookupError && error.temporary };
   }
 }

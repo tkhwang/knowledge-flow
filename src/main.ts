@@ -15,7 +15,7 @@ import { importInbox, type ExistingNotes, type ImportResult } from "./importer";
 import { urlKey } from "./links";
 import { DEFAULT_TEMPLATE } from "./note";
 import { calibreArguments, enqueuePaper, exportPapers, type PaperJob, type PaperResult } from "./papers";
-import { DEFAULT_SETTINGS, TodoistInboxSettingTab, type TodoistInboxSettings } from "./settings";
+import { DEFAULT_SETTINGS, KnowledgeFlowSettingTab, type KnowledgeFlowSettings } from "./settings";
 
 // Obsidian types `moment` as a namespace, which TypeScript refuses to call.
 const now = moment as unknown as () => { format(format: string): string };
@@ -25,7 +25,7 @@ const DOWNLOAD_TIMEOUT_MS = 120_000;
 const TICK_MS = 60_000;
 
 interface SavedState {
-  settings?: Partial<TodoistInboxSettings>;
+  settings?: Partial<KnowledgeFlowSettings>;
   processedTaskIds?: string[];
   failedLookups?: Record<string, number>;
   papers?: PaperJob[];
@@ -38,8 +38,8 @@ interface RunResult {
   papers: PaperResult;
 }
 
-export default class TodoistInboxPlugin extends Plugin {
-  settings: TodoistInboxSettings = { ...DEFAULT_SETTINGS };
+export default class KnowledgeFlowPlugin extends Plugin {
+  settings: KnowledgeFlowSettings = { ...DEFAULT_SETTINGS };
   private processed = new Set<string>();
   private failedLookups = new Map<string, number>();
   /** Papers whose PDF is not yet saved or not yet in Calibre or Notability. */
@@ -59,7 +59,7 @@ export default class TodoistInboxPlugin extends Plugin {
 
     this.papers = saved.papers ?? [];
 
-    this.addSettingTab(new TodoistInboxSettingTab(this.app, this));
+    this.addSettingTab(new KnowledgeFlowSettingTab(this.app, this));
     this.addCommand({ id: "import-now", name: "Import now", callback: () => void this.runManually() });
     this.addCommand({
       id: "save-paper",
@@ -93,18 +93,18 @@ export default class TodoistInboxPlugin extends Plugin {
   private async runManually(): Promise<void> {
     const token = this.getToken();
     if (!token) {
-      new Notice("Todoist Inbox: set your API token in the plugin settings first.");
+      new Notice("Knowledge Flow: set your API token in the plugin settings first.");
       return;
     }
     if (this.running) {
-      new Notice("Todoist Inbox: an import is already running.");
+      new Notice("Knowledge Flow: an import is already running.");
       return;
     }
     try {
       const result = await this.run(token);
-      new Notice(`Todoist Inbox: ${describe(result, true) || "nothing new."}`);
+      new Notice(`Knowledge Flow: ${describe(result, true) || "nothing new."}`);
     } catch (error) {
-      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      new Notice(`Knowledge Flow: ${errorMessage(error)}`);
     }
   }
 
@@ -125,12 +125,12 @@ export default class TodoistInboxPlugin extends Plugin {
       const { saved, addedToCalibre, openedInNotability, unavailable } = papers;
       const progress = (notes?.created ?? 0) + saved + addedToCalibre + openedInNotability + unavailable;
       if (progress > 0 || isNewError || isNewImportError) {
-        new Notice(`Todoist Inbox: ${describe(result, isNewError)}`);
+        new Notice(`Knowledge Flow: ${describe(result, isNewError)}`);
       }
     } catch (error) {
-      console.error("Todoist Inbox: import failed", error);
+      console.error("Knowledge Flow: import failed", error);
       const message = errorMessage(error);
-      if (message !== this.lastAutoError) new Notice(`Todoist Inbox: ${message}`);
+      if (message !== this.lastAutoError) new Notice(`Knowledge Flow: ${message}`);
       this.lastAutoError = message;
     }
   }
@@ -144,7 +144,7 @@ export default class TodoistInboxPlugin extends Plugin {
       try {
         notes = await this.importNotes(token);
       } catch (error) {
-        console.error("Todoist Inbox: could not read the Inbox", error);
+        console.error("Knowledge Flow: could not read the Inbox", error);
         importError = errorMessage(error);
       }
       // Without Todoist, saved PDFs can still go to Calibre and Notability. Downloads wait, as this computer may be
@@ -183,25 +183,25 @@ export default class TodoistInboxPlugin extends Plugin {
 
   private async savePaperOf(file: TFile, url: string): Promise<void> {
     if (this.settings.pdfLocation === "off") {
-      new Notice("Todoist Inbox: choose a PDF location in the plugin settings first.");
+      new Notice("Knowledge Flow: choose a PDF location in the plugin settings first.");
       return;
     }
     const author: unknown = this.app.metadataCache.getFileCache(file)?.frontmatter?.author;
     try {
       await this.queuePaper({ url, title: file.basename, author: typeof author === "string" ? author : "" }, true);
     } catch (error) {
-      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      new Notice(`Knowledge Flow: ${errorMessage(error)}`);
       return;
     }
     if (this.running) {
-      new Notice("Todoist Inbox: an import is running; the paper is saved with the next one.");
+      new Notice("Knowledge Flow: an import is running; the paper is saved with the next one.");
       return;
     }
     this.running = true;
     try {
-      new Notice(`Todoist Inbox: ${describePapers(await this.exportPapers(), true)}`);
+      new Notice(`Knowledge Flow: ${describePapers(await this.exportPapers(), true)}`);
     } catch (error) {
-      new Notice(`Todoist Inbox: ${errorMessage(error)}`);
+      new Notice(`Knowledge Flow: ${errorMessage(error)}`);
     } finally {
       this.running = false;
     }
