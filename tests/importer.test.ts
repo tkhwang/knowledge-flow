@@ -13,11 +13,16 @@ function setup(tasks: unknown[], overrides: Partial<ImportDependencies> = {}) {
   });
   const notes: { name: string; content: string }[] = [];
   const processed = new Set<string>();
+  const lookups = new Map<string, number>();
   const deps: ImportDependencies = {
     get: http.get,
     token: "t",
     isProcessed: (id) => processed.has(id),
     markProcessed: async (id) => void processed.add(id),
+    countFailedLookup: async (id) => {
+      lookups.set(id, (lookups.get(id) ?? 0) + 1);
+      return lookups.get(id) as number;
+    },
     findExisting: async () => ({ taskIds: new Set(), urlKeys: new Set() }),
     readTemplate: async () => DEFAULT_TEMPLATE,
     createNote: async (name, content) => void notes.push({ name, content }),
@@ -29,7 +34,7 @@ function setup(tasks: unknown[], overrides: Partial<ImportDependencies> = {}) {
 
 it("imports only Inbox tasks that have a link", async () => {
   const { deps, notes, processed, calls } = setup([task("1", "우유 사기"), task("2", "https://blog.com/a", "꼭 읽기")]);
-  expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 0, failed: 0 });
+  expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 0, postponed: 0, failed: 0 });
   expect(notes[0]?.name).toBe("Post");
   expect(notes[0]?.content).toContain('todoist_id: "2"');
   expect(notes[0]?.content).toContain("## Todoist memo\n\n꼭 읽기");
@@ -50,7 +55,7 @@ it("skips links already in the vault or repeated in the Inbox", async () => {
     [task("1", "https://blog.com/a"), task("2", "https://blog.com/b"), task("3", "https://blog.com/b/"), task("4", "https://blog.com/c")],
     { findExisting: async () => ({ taskIds: new Set(["4"]), urlKeys: new Set(["blog.com/a"]) }) },
   );
-  expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 3, failed: 0 });
+  expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 3, postponed: 0, failed: 0 });
   expect(notes).toHaveLength(1);
 });
 
@@ -60,6 +65,37 @@ it("falls back to the task's own text when the page cannot be read", async () =>
   expect(notes.map((note) => note.name)).toEqual(["좋은 글", "gone.com"]);
 });
 
+describe("a page that is temporarily unreachable", () => {
+  const setupOutage = (failures: number) => {
+    const context = setup([task("1", "[공유 제목](https://blog.com/a)"), task("2", "https://ok.com/b")]);
+    const base = context.deps.get;
+    context.deps.get = async (url, headers) => {
+      if (url.startsWith("https://ok.com/")) return reply("<title>Other</title>");
+      if (url.startsWith("https://blog.com/") && failures-- > 0) return reply("", "text/html", 503);
+      return base(url, headers);
+    };
+    return context;
+  };
+
+  it("is tried again on the next run, without blocking the others", async () => {
+    const { deps, notes, processed } = setupOutage(1);
+    expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 0, postponed: 1, failed: 0 });
+    expect([...processed]).toEqual(["2"]);
+    await importInbox(deps);
+    expect(notes.map((note) => note.name)).toEqual(["Other", "Post"]);
+  });
+
+  it("gets a note from the task's own text after three attempts", async () => {
+    const { deps, notes } = setupOutage(Infinity);
+    await importInbox(deps);
+    await importInbox(deps);
+    expect(notes).toHaveLength(1);
+    expect((await importInbox(deps)).created).toBe(1);
+    expect(notes[1]?.name).toBe("공유 제목");
+    expect(await importInbox(deps)).toEqual({ created: 0, duplicates: 0, postponed: 0, failed: 0 });
+  });
+});
+
 it("retries a task whose note could not be written, without blocking the others", async () => {
   let failures = 1;
   const { deps, processed } = setup([task("1", "https://blog.com/a"), task("2", "https://blog.com/b")], {
@@ -67,7 +103,7 @@ it("retries a task whose note could not be written, without blocking the others"
       if (failures-- > 0) throw new Error("disk");
     },
   });
-  expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 0, failed: 1 });
+  expect(await importInbox(deps)).toEqual({ created: 1, duplicates: 0, postponed: 0, failed: 1 });
   expect([...processed]).toEqual(["2"]);
   expect((await importInbox(deps)).created).toBe(1);
 });

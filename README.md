@@ -14,6 +14,8 @@ the plugin creates one note per link in your inbox folder, ready to be filled in
   not created again. A link that is already in the vault (`url` property) is skipped.
 - **Metadata.** Title and author come from arXiv, YouTube or the page itself. `kind` is set to `paper`,
   `video`, `repo` or `article`. A GitHub repository is titled `owner/name`, with its description below. If the page cannot be read, the text of the task becomes the title.
+- **Retries.** If a page is temporarily unreachable, its task is left for the next import. After three
+  failed attempts the note is created anyway.
 - **Memo.** Text you add to the task is kept under `## Todoist memo`.
 
 If a task has several links, the first one becomes the note and the others go into the memo. A task that
@@ -50,7 +52,7 @@ Templates can use `{{title}}`, `{{date}}`, `{{time}}` and formats such as `{{dat
 
 ## Network use
 
-The plugin contacts the Todoist API, and each captured link once to read its title (through the arXiv API
+The plugin contacts the Todoist API, and each captured link to read its title (through the arXiv API
 or YouTube oEmbed for those sites). The token is sent only to Todoist.
 
 ## Development

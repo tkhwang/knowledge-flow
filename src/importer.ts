@@ -4,6 +4,9 @@ import { fetchMetadata, type Metadata } from "./metadata";
 import { renderNote, toFileName } from "./note";
 import { fetchInboxTasks, type TodoistTask } from "./todoist";
 
+/** After this many failed lookups the note is created without the page's title and author. */
+const MAX_LOOKUPS = 3;
+
 export interface ExistingNotes {
   taskIds: Set<string>;
   urlKeys: Set<string>;
@@ -14,6 +17,8 @@ export interface ImportDependencies {
   token: string;
   isProcessed(taskId: string): boolean;
   markProcessed(taskId: string): Promise<void>;
+  /** Counts a failed lookup of the task's link and returns the total so far, across runs. */
+  countFailedLookup(taskId: string): Promise<number>;
   /** Task IDs and links of notes already in the vault, wherever they were moved to. */
   findExisting(): Promise<ExistingNotes>;
   readTemplate(): Promise<string>;
@@ -25,11 +30,13 @@ export interface ImportDependencies {
 export interface ImportResult {
   created: number;
   duplicates: number;
+  /** Left for a later run because the page could not be reached for now. */
+  postponed: number;
   failed: number;
 }
 
 export async function importInbox(deps: ImportDependencies): Promise<ImportResult> {
-  const result: ImportResult = { created: 0, duplicates: 0, failed: 0 };
+  const result: ImportResult = { created: 0, duplicates: 0, postponed: 0, failed: 0 };
   const tasks = await fetchInboxTasks(deps.get, deps.token);
 
   const candidates = tasks
@@ -47,7 +54,12 @@ export async function importInbox(deps: ImportDependencies): Promise<ImportResul
       if (existing.taskIds.has(task.id) || existing.urlKeys.has(urlKey(url))) {
         result.duplicates++;
       } else {
-        await createFromTask(deps, task, url, template);
+        const metadata = await fetchMetadata(deps.get, url);
+        if (metadata.temporaryFailure && (await deps.countFailedLookup(task.id)) < MAX_LOOKUPS) {
+          result.postponed++;
+          continue;
+        }
+        await createFromTask(deps, task, url, metadata, template);
         existing.urlKeys.add(urlKey(url));
         result.created++;
       }
@@ -65,9 +77,9 @@ async function createFromTask(
   deps: ImportDependencies,
   task: TodoistTask,
   url: string,
+  metadata: Metadata,
   template: string,
 ): Promise<void> {
-  const metadata = await fetchMetadata(deps.get, url);
   const taskText = extractLinks(task.content).text;
   const title = metadata.title || taskText || new URL(url).hostname;
   const content = renderNote(template, {
