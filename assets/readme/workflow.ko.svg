@@ -1,12 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690" role="img" aria-labelledby="title desc">
-  <title id="title">Knowledge Flow: todo와 paper의 두 가지 흐름</title>
-  <desc id="desc">todo: Todoist의 링크가 Obsidian 노트가 된다. paper: Todoist의 논문 링크가 Obsidian 노트가 되고, PDF도 내려받아 Calibre에 추가하고 Notability에서 열 수 있다.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+  <title id="title">Knowledge Flow: Todoist에서 Obsidian, Calibre, Notability로</title>
+  <desc id="desc">Todoist에 담은 모든 링크는 Obsidian 노트가 된다. 논문은 PDF도 저장해 Calibre에 추가하고 Notability에서 열 수 있다.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", "Noto Sans KR", sans-serif; }
-    .name { font-size: 29px; font-weight: 700; }
-    .note { font-size: 21px; }
+    .name { font-size: 32px; font-weight: 700; }
+    .note { font-size: 21px; fill: #625C6E; }
+    .label { font-size: 24px; font-weight: 650; fill: #F6F3EC; }
+    .hint { font-size: 20px; fill: #BDB6CC; }
   </style>
-  <rect width="1200" height="690" rx="24" fill="#1D1A26"/>
+  <rect width="1200" height="640" rx="24" fill="#1D1A26"/>
 
   <g id="title-block">
     <text x="60" y="92" font-size="56" font-weight="750" fill="#F6F3EC">Knowledge Flow</text>
@@ -14,43 +16,32 @@
   </g>
 
   <g id="arrows" fill="none" stroke="#A88BFA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M342 235H416M404 223L416 235L404 247"/>
-    <path d="M342 400H416M404 388L416 400L404 412"/>
-    <path d="M374 400V540H416M404 528L416 540L404 552"/>
-    <path d="M752 540H788V485H826M814 473L826 485L814 497"/>
-    <path d="M788 540V595H826"/>
-    <path d="M814 583L826 595L814 607"/>
+    <path d="M372 385H420M420 245V470M420 245H806M794 233L806 245L794 257"/>
+    <path d="M420 470H760M760 405V535"/>
+    <path d="M760 405H806M794 393L806 405L794 417"/>
+    <path d="M760 535H806M794 523L806 535L794 547"/>
   </g>
-  <path d="M60 317H1140" stroke="#484058" stroke-width="2"/>
-
-  <g id="todo">
-    <rect x="60" y="180" width="270" height="110" rx="14" fill="#FFFDF9"/>
-    <circle cx="91" cy="219" r="12" fill="none" stroke="#D1402F" stroke-width="3"/>
-    <text x="115" y="229" class="name" fill="#D1402F">todo</text>
-    <text x="312" y="229" class="note" font-weight="600" fill="#26222F" text-anchor="end">Todoist</text>
-    <text x="80" y="267" class="note" fill="#625C6E">영상 · 글 · 저장소 링크</text>
-    <rect x="430" y="180" width="310" height="110" rx="14" fill="#2B2638" stroke="#A88BFA" stroke-width="2"/>
-    <text x="454" y="229" class="name" fill="#C4B0FF">Obsidian</text>
-    <text x="454" y="267" class="note" fill="#F6F3EC">링크마다 노트 하나</text>
+  <g id="labels">
+    <text x="446" y="226" class="label">모든 링크 → 노트</text>
+    <text x="446" y="279" class="hint">영상 · 글 · 저장소 · 논문</text>
+    <text x="446" y="451" class="label">논문은 PDF도</text>
+    <text x="446" y="504" class="hint">Dropbox 등 폴더에 저장</text>
   </g>
 
-  <g id="paper">
-    <rect x="60" y="345" width="270" height="110" rx="14" fill="#FFFDF9"/>
-    <circle cx="91" cy="384" r="12" fill="none" stroke="#D1402F" stroke-width="3"/>
-    <text x="115" y="394" class="name" fill="#D1402F">paper</text>
-    <text x="312" y="394" class="note" font-weight="600" fill="#26222F" text-anchor="end">Todoist</text>
-    <text x="80" y="432" class="note" fill="#625C6E">arXiv 등 논문 링크</text>
-    <rect x="430" y="345" width="310" height="110" rx="14" fill="#2B2638" stroke="#A88BFA" stroke-width="2"/>
-    <text x="454" y="394" class="name" fill="#C4B0FF">Obsidian</text>
-    <text x="454" y="432" class="note" fill="#F6F3EC">제목 · 저자가 담긴 노트</text>
-    <rect x="430" y="485" width="310" height="110" rx="14" fill="#F6F3EC"/>
-    <text x="454" y="534" class="name" fill="#26222F">PDF 다운로드</text>
-    <text x="454" y="572" class="note" fill="#625C6E">Dropbox 등 클라우드 폴더</text>
-    <rect x="840" y="435" width="300" height="100" rx="14" fill="#F6F3EC"/>
-    <text x="864" y="479" class="name" fill="#26222F">Calibre</text>
-    <text x="864" y="514" class="note" fill="#625C6E">자동 추가 (선택)</text>
-    <rect x="840" y="549" width="300" height="100" rx="14" fill="#F6F3EC"/>
-    <text x="864" y="593" class="name" fill="#26222F">Notability</text>
-    <text x="864" y="628" class="note" fill="#625C6E">자동으로 열기 (선택)</text>
+  <g id="input">
+    <rect x="60" y="320" width="300" height="130" rx="14" fill="#FFFDF9"/>
+    <text x="88" y="380" class="name" style="fill:#D1402F">Todoist</text>
+    <text x="88" y="418" class="note">Inbox에 링크 담기</text>
+  </g>
+  <g id="outputs">
+    <rect x="820" y="190" width="320" height="110" rx="14" fill="#FFFDF9"/>
+    <text x="848" y="240" class="name" style="fill:#7447E0">Obsidian</text>
+    <text x="848" y="276" class="note">링크마다 노트 하나</text>
+    <rect x="820" y="350" width="320" height="110" rx="14" fill="#FFFDF9"/>
+    <text x="848" y="400" class="name" style="fill:#26222F">Calibre</text>
+    <text x="848" y="436" class="note">서재에 자동 추가 (선택)</text>
+    <rect x="820" y="480" width="320" height="110" rx="14" fill="#FFFDF9"/>
+    <text x="848" y="530" class="name" style="fill:#26222F">Notability</text>
+    <text x="848" y="566" class="note">자동으로 열기 (선택)</text>
   </g>
 </svg>

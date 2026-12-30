@@ -1,7 +1,7 @@
 **English** | [한국어](README.ko.md)
 
 <p align="center">
-  <img src="./assets/readme/workflow.svg" width="100%" alt="todo goes from Todoist to an Obsidian note; paper goes to an Obsidian note and a PDF, which can be used in Calibre and Notability">
+  <img src="./assets/readme/workflow.svg" width="100%" alt="Every link saved in Todoist becomes an Obsidian note; papers are also saved as PDFs, which go to Calibre and Notability">
 </p>
 
 # Knowledge Flow
