@@ -35,19 +35,18 @@ console.log("If the vault is open in Obsidian, run the command \"Reload app with
 
 function prepareTestVault() {
   if (values.reset) {
-    rmSync(join(vault, "+"), { recursive: true, force: true });
+    rmSync(join(vault, "Todoist Inbox"), { recursive: true, force: true });
     const dataPath = join(pluginDir, "data.json");
     if (existsSync(dataPath)) {
       const data = JSON.parse(readFileSync(dataPath, "utf8"));
       writeFileSync(dataPath, JSON.stringify({ ...data, processedTaskIds: [], failedLookups: {} }, null, 2));
     }
   }
-  mkdirSync(join(vault, "+"), { recursive: true });
-  mkdirSync(join(vault, "x", "Templates"), { recursive: true });
+  mkdirSync(join(vault, "Templates"), { recursive: true });
   mkdirSync(join(vault, ".obsidian"), { recursive: true });
   writeIfMissing(join(vault, ".obsidian", "community-plugins.json"), JSON.stringify([id]));
   writeIfMissing(
-    join(vault, "x", "Templates", "Source.md"),
+    join(vault, "Templates", "Source.md"),
     `---
 created: {{date:YYYY-MM-DD}}
 type: source

@@ -42,8 +42,8 @@ the plugin settings.
 | Setting | Default |
 |---|---|
 | Todoist API token | none; kept in Obsidian's secret storage, not in the vault |
-| Note folder | `+` |
-| Template | `x/Templates/Source.md` (a built-in one if missing) |
+| Note folder | `Todoist Inbox` |
+| Template | none; a built-in one is used |
 | Import automatically | on |
 | Interval in minutes | 5 |
 
