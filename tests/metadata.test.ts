@@ -44,6 +44,22 @@ it("returns empty fields when the page is unavailable or not HTML", async () => 
   expect((await fetchMetadata(get, "https://gone.com/")).title).toBe("");
 });
 
+it.each([
+  [404, false],
+  [403, false],
+  [408, true],
+  [429, true],
+  [503, true],
+])("tells a passing failure from a lasting one: HTTP %i", async (status, temporaryFailure) => {
+  const { get } = fakeHttp({ "https://b.com": reply("", "text/html", status) });
+  expect(await fetchMetadata(get, "https://b.com/p")).toMatchObject({ title: "", temporaryFailure });
+});
+
+it("treats a request without an answer as a passing failure", async () => {
+  const get = async () => Promise.reject(new Error("The request timed out."));
+  expect((await fetchMetadata(get, "https://b.com/p")).temporaryFailure).toBe(true);
+});
+
 it("ignores the title of a bot check", async () => {
   const { get } = fakeHttp({ "https://openreview.net": reply("<title>Verifying your browser | OpenReview</title>") });
   expect(await fetchMetadata(get, "https://openreview.net/forum?id=1")).toMatchObject({ title: "", author: "", kind: "paper" });

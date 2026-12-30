@@ -12,8 +12,8 @@ export interface TodoistInboxSettings {
 
 export const DEFAULT_SETTINGS: TodoistInboxSettings = {
   tokenSecret: "",
-  folder: "+",
-  templatePath: "x/Templates/Source.md",
+  folder: "Todoist Inbox",
+  templatePath: "",
   autoImport: true,
   intervalMinutes: 5,
 };
@@ -55,10 +55,10 @@ export class TodoistInboxSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Template")
-      .setDesc("Supports {{title}}, {{date}} and {{time}}. A built-in template is used if this file does not exist.")
+      .setDesc("Supports {{title}}, {{date}} and {{time}}. Leave empty to use the built-in template.")
       .addText((text) =>
         text
-          .setPlaceholder(DEFAULT_SETTINGS.templatePath)
+          .setPlaceholder("Templates/Source.md")
           .setValue(settings.templatePath)
           .onChange(async (value) => {
             settings.templatePath = value.trim();

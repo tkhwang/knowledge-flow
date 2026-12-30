@@ -1,4 +1,4 @@
-import { decodeText, type HttpGet } from "./http";
+import { decodeText, type HttpGet, type HttpResponse } from "./http";
 import { arxivId, detectKind, githubRepo, parseUrl, youtubeId, type Kind } from "./links";
 
 export interface Metadata {
@@ -9,6 +9,17 @@ export interface Metadata {
   description: string;
   /** The titles as the page itself spells them, to recognise them in a shared task. */
   pageTitles: string[];
+  /** The lookup failed for a reason that may pass, such as a timeout or a rate limit. */
+  temporaryFailure: boolean;
+}
+
+class LookupError extends Error {
+  constructor(
+    message: string,
+    readonly temporary: boolean,
+  ) {
+    super(message);
+  }
 }
 
 /** Titles of bot checks and error pages, which say nothing about the link itself. */
@@ -23,6 +34,7 @@ export async function fetchMetadata(get: HttpGet, rawUrl: string): Promise<Metad
     kind: url ? detectKind(url) : "article",
     description: "",
     pageTitles: [],
+    temporaryFailure: false,
   };
   if (!url) return empty;
 
@@ -42,14 +54,25 @@ export async function fetchMetadata(get: HttpGet, rawUrl: string): Promise<Metad
     return { ...empty, pageTitles, description: repoDescription(pageTitles) };
   } catch (error) {
     console.warn("Todoist Inbox: could not read link metadata", rawUrl, error);
-    return empty;
+    return { ...empty, temporaryFailure: error instanceof LookupError && error.temporary };
   }
 }
 
+async function getOk(get: HttpGet, url: string): Promise<HttpResponse> {
+  let response: HttpResponse;
+  try {
+    response = await get(url);
+  } catch (error) {
+    // No answer at all: a timeout, a lost connection or an unknown host.
+    throw new LookupError(error instanceof Error ? error.message : String(error), true);
+  }
+  const { status } = response;
+  if (status !== 200) throw new LookupError(`HTTP ${status}`, status === 408 || status === 429 || status >= 500);
+  return response;
+}
+
 async function getText(get: HttpGet, url: string): Promise<string> {
-  const response = await get(url);
-  if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
-  return decodeText(response);
+  return decodeText(await getOk(get, url));
 }
 
 async function fromArxiv(get: HttpGet, id: string): Promise<Partial<Metadata>> {
@@ -76,8 +99,7 @@ async function fromPage(get: HttpGet, url: URL): Promise<Partial<Metadata>> {
   // The desktop Naver blog page is only a frame around the post.
   if (target.hostname === "blog.naver.com") target.hostname = "m.blog.naver.com";
 
-  const response = await get(target.href);
-  if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
+  const response = await getOk(get, target.href);
   if (!/html/i.test(response.contentType)) return {};
 
   const page = new DOMParser().parseFromString(decodeText(response), "text/html");

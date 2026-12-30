@@ -24,11 +24,13 @@ const TICK_MS = 60_000;
 interface SavedState {
   settings?: Partial<TodoistInboxSettings>;
   processedTaskIds?: string[];
+  failedLookups?: Record<string, number>;
 }
 
 export default class TodoistInboxPlugin extends Plugin {
   settings: TodoistInboxSettings = { ...DEFAULT_SETTINGS };
   private processed = new Set<string>();
+  private failedLookups = new Map<string, number>();
   private running = false;
   private lastRun = 0;
   private lastAutoError = "";
@@ -37,6 +39,7 @@ export default class TodoistInboxPlugin extends Plugin {
     const saved = ((await this.loadData()) ?? {}) as SavedState;
     this.settings = { ...DEFAULT_SETTINGS, ...saved.settings };
     this.processed = new Set(saved.processedTaskIds ?? []);
+    this.failedLookups = new Map(Object.entries(saved.failedLookups ?? {}));
 
     this.addSettingTab(new TodoistInboxSettingTab(this.app, this));
     this.addCommand({ id: "import-now", name: "Import now", callback: () => void this.runManually() });
@@ -49,7 +52,11 @@ export default class TodoistInboxPlugin extends Plugin {
   }
 
   async saveState(): Promise<void> {
-    const state: SavedState = { settings: this.settings, processedTaskIds: [...this.processed] };
+    const state: SavedState = {
+      settings: this.settings,
+      processedTaskIds: [...this.processed],
+      failedLookups: Object.fromEntries(this.failedLookups),
+    };
     await this.saveData(state);
   }
 
@@ -98,7 +105,14 @@ export default class TodoistInboxPlugin extends Plugin {
         isProcessed: (id) => this.processed.has(id),
         markProcessed: async (id) => {
           this.processed.add(id);
+          this.failedLookups.delete(id);
           await this.saveState();
+        },
+        countFailedLookup: async (id) => {
+          const count = (this.failedLookups.get(id) ?? 0) + 1;
+          this.failedLookups.set(id, count);
+          await this.saveState();
+          return count;
         },
         findExisting: () => this.findExisting(),
         readTemplate: () => this.readTemplate(),
@@ -173,10 +187,11 @@ const httpGet: HttpGet = async (url, headers) => {
   }
 };
 
-function describe({ created, duplicates, failed }: ImportResult): string {
+function describe({ created, duplicates, postponed, failed }: ImportResult): string {
   return [
     created && `${created} note${created === 1 ? "" : "s"} created`,
     duplicates && `${duplicates} already in the vault`,
+    postponed && `${postponed} postponed (page not reachable)`,
     failed && `${failed} failed (see the developer console)`,
   ]
     .filter(Boolean)
